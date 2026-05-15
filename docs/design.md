@@ -195,6 +195,24 @@ Each script mirrors a planned MCP tool. All scripts:
 - Use exit code 0 for success, non-zero for failure
 - Are idempotent where possible
 
+### 4.0 `scripts/add-remote.sh`
+
+**Purpose:** Register a new remote skill repository in `config.json`.
+
+```
+Input:  {"name": "anthropic-skills", "url": "https://github.com/anthropics/skills.git", "trustTier": 2, "skillsPath": "skills/"}
+Output: {"status": "added", "name": "anthropic-skills", "url": "https://github.com/anthropics/skills.git", "trustTier": 2, "totalRemotes": 2}
+Error:  {"error": "Remote 'anthropic-skills' already exists", "hint": "Use force:true to update"}
+```
+
+**Behaviour:**
+1. Read `~/.gemini/skill-library/config.json`
+2. Check if a remote with the same `name` already exists
+3. If not, append to the `remotes` array with fields: `name`, `url`, `defaultTrust`, `skillsPath`
+4. Write back `config.json`
+5. If `{"force": true}`, overwrite an existing remote with the same name
+6. Optionally trigger a `refresh.sh` for the newly added remote if `{"refresh": true}`
+
 ### 4.1 `scripts/init.sh`
 
 **Purpose:** Initialize the global `~/.gemini/skill-library/` directory structure and registry.
@@ -425,6 +443,7 @@ skill-manager/
 │   ├── pull.sh                   ← registry → project
 │   ├── status.sh                 ← show sync status
 │   ├── refresh.sh                ← update remote caches
+│   ├── add-remote.sh             ← register a remote skill repo
 │   └── update.sh                 ← apply updates (Phase 2)
 ├── references/
 │   ├── registry-format.md        ← registry.json spec
@@ -484,7 +503,7 @@ The project is decomposed into four work orders, designed for sequential executi
 |---|---|---|---|---|
 | WO1 | Foundation & Registry | `init.sh`, `config.json`, `registry.json`, directory structure, `lib/common.sh` | None | ~3 hours |
 | WO2 | Core Skill Operations | `add.sh`, `install.sh`, `push.sh`, `pull.sh`, `status.sh`, `skills.json` | WO1 | ~4 hours |
-| WO3 | Remote Cache & Search | `refresh.sh`, `search.sh`, remote repo cloning, search index | WO1 | ~3 hours |
+| WO3 | Remote Cache & Search | `add-remote.sh`, `refresh.sh`, `search.sh`, remote repo cloning, search index | WO1 | ~3 hours |
 | WO4 | SKILL.md & Integration | SKILL.md authoring, end-to-end testing, self-bootstrapping verification | WO1, WO2, WO3 | ~3 hours |
 
 ### WO1: Foundation & Registry

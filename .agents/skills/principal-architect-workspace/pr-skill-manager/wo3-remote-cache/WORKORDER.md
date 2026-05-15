@@ -15,13 +15,13 @@ Implement remote repository caching and skill search, enabling agents and users 
 
 ## Context
 
-Read the full design document for architectural context: `docs/design.md` (sections 3, 4.2, and 4.8 are most relevant).
+Read the full design document for architectural context: `docs/design.md` (sections 3, 4.0, 4.2, and 4.8 are most relevant).
 
 **Prerequisite:** WO1 must be complete. The `scripts/lib/common.sh` and `scripts/init.sh` must exist and work.
 
 ## Strict Boundary Box
 
-- **DO** create: `scripts/refresh.sh`, `scripts/search.sh`
+- **DO** create: `scripts/add-remote.sh`, `scripts/refresh.sh`, `scripts/search.sh`
 - **DO** interact with `~/.gemini/skill-library/cache/` and `~/.gemini/skill-library/config.json`
 - **DO NOT** modify any core operation scripts (add, install, push, pull, status) — that is WO2
 - **DO NOT** implement trust tier enforcement — that is Phase 2
@@ -31,7 +31,22 @@ Read the full design document for architectural context: `docs/design.md` (secti
 
 ## Line-Item Instructions
 
-### 1. Create `scripts/refresh.sh`
+### 1. Create `scripts/add-remote.sh`
+
+- [ ] Accept JSON input per the contract in `docs/design.md` §4.0
+- [ ] Required fields: `name`, `url`
+- [ ] Optional fields: `trustTier` (default `2`), `skillsPath` (default `"skills/"`), `force` (default `false`), `refresh` (default `false`)
+- [ ] Logic:
+  1. Read `~/.gemini/skill-library/config.json`
+  2. Check if a remote with the same `name` already exists
+  3. If exists and `force` is false, return error
+  4. Append (or replace if `force`) the remote in the `remotes` array
+  5. Write back `config.json`
+  6. If `refresh: true`, call `refresh.sh` for the new remote
+- [ ] Return JSON response per contract
+- [ ] Validate URL format (must be a valid git URL)
+
+### 2. Create `scripts/refresh.sh`
 
 - [ ] Accept JSON input per the contract in `docs/design.md` §4.8
 - [ ] Optional field: `remote` (name of specific remote, defaults to `"all"`)
