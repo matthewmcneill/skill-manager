@@ -15,15 +15,15 @@ Implement the five core operations that move skills between the global registry 
 
 ## Context
 
-Read the full design document for architectural context: `docs/design.md` (sections 3, 4.3–4.7, and 6 are most relevant).
+Read the full design document for architectural context: `docs/design.md` (sections 3, 4.3–4.7 are most relevant).
 
 **Prerequisite:** WO1 must be complete. The `scripts/lib/common.sh` and `scripts/init.sh` must exist and work.
 
 ## Strict Boundary Box
 
 - **DO** create: `scripts/add.sh`, `scripts/install.sh`, `scripts/push.sh`, `scripts/pull.sh`, `scripts/status.sh`
-- **DO** create/manage project-side `.agents/skills.json` files
-- **DO** update `registry/registry.json` when adding authored skills
+- **DO** create/manage project-side `workspace.json` in `.agents/skills/skill-manager-workspace/`
+- **DO** update `registry/registry.json` when adding skills, including fork detection
 - **DO NOT** implement remote cache operations (refresh, search) — that is WO3
 - **DO NOT** implement trust tier enforcement — that is Phase 2
 - **DO NOT** create the SKILL.md — that is WO4
@@ -34,14 +34,15 @@ Read the full design document for architectural context: `docs/design.md` (secti
 ### 1. Create `scripts/add.sh`
 
 - [ ] Accept JSON input per the contract in `docs/design.md` §4.3
-- [ ] Required fields: `name` and `project` path
-- [ ] Optional field: `source` (defaults to registry lookup)
+- [ ] **Mode 1 (named):** Required fields: `name` and `project` path. Optional: `source`
+- [ ] **Mode 2 (URL):** Required fields: `url` and `project` path. Uses `parse_github_url()` from common.sh
 - [ ] Logic:
-  1. Look for the skill in `~/.skill-manager/registry/` first
-  2. If not found and `source` is specified, look in `~/.skill-manager/cache/<source>/`
+  1. If `url` provided, parse into repo/branch/path. Check if repo already in cache — widen sparse cone or clone fresh
+  2. If `name` provided, look in `~/.gemini/skill-library/registry/` first, then `~/.gemini/skill-library/cache/<source>/`
   3. If found in cache but not registry, copy into registry and update `registry.json`
   4. Copy skill directory into project's `.agents/skills/<name>/`
-  5. Update project's `.agents/skills.json` (create if it doesn't exist)
+  5. Update `workspace.json` with full provenance (repo, branch, path, pinned hash)
+  6. Create `.agents/skills/skill-manager-workspace/` directory if it doesn't exist
 - [ ] Return JSON response per contract
 - [ ] Handle collision: if skill already exists in project, return error unless `{"force": true}`
 
@@ -50,12 +51,13 @@ Read the full design document for architectural context: `docs/design.md` (secti
 - [ ] Accept JSON input per the contract in `docs/design.md` §4.4
 - [ ] Required field: `project` path
 - [ ] Logic:
-  1. Read project's `.agents/skills.json`
-  2. For each skill listed, check if it exists in registry
-  3. Copy from registry → project's `.agents/skills/<name>/`
-  4. Use `rsync` or `cp -R` with appropriate handling
-  5. Report per-skill status (installed, up-to-date, missing)
-- [ ] Create `.agents/skills.json` if it doesn't exist (with empty skills array)
+  1. Read `workspace.json` from `.agents/skills/skill-manager-workspace/`
+  2. For each skill, check if it exists in registry
+  3. If missing from registry, use `origin` URL in workspace.json to fetch via sparse checkout
+  4. Copy from registry → project's `.agents/skills/<name>/`
+  5. Use `rsync` or `cp -R` with appropriate handling
+  6. Report per-skill status (installed, up-to-date, missing, fetched from origin)
+- [ ] Create `workspace.json` if it doesn't exist (with empty skills map)
 - [ ] Return JSON response per contract
 
 ### 3. Create `scripts/push.sh`
@@ -66,9 +68,10 @@ Read the full design document for architectural context: `docs/design.md` (secti
 - [ ] Logic:
   1. For each skill, diff project copy vs registry copy
   2. Copy changed files from project → registry
-  3. `git -C <registry> add .` and `git -C <registry> commit -m "Update <skill> from <project>"`
-  4. If `remote: true`, run `git -C <registry> push`
-- [ ] Return JSON response with changed files count and commit hash
+  3. **Fork detection:** If skill type is `imported` and files have changed, flip to `forked` in both `registry.json` and `workspace.json`, recording the fork-point hash
+  4. `git -C <registry> add .` and `git -C <registry> commit -m "Update <skill> from <project>"`
+  5. If `remote: true`, run `git -C <registry> push`
+- [ ] Return JSON response with changed files count, commit hash, and any fork transitions
 
 ### 4. Create `scripts/pull.sh`
 
@@ -83,11 +86,20 @@ Read the full design document for architectural context: `docs/design.md` (secti
 - [ ] Accept JSON input per the contract in `docs/design.md` §4.7
 - [ ] Required field: `project` path
 - [ ] Logic:
-  1. Read project's `skills.json`
+  1. Read `workspace.json` and compare with registry state
   2. For each skill, compare file checksums between project and registry copies
-  3. Read `registry.json` for type (authored/imported) and origin metadata
+  3. Read `registry.json` for type (authored/imported/forked) and origin metadata
   4. Determine sync status: `up-to-date`, `modified-locally`, `registry-ahead`, `diverged`
 - [ ] Return JSON response with per-skill status
+
+## Status Update (2026-05-15)
+
+- [x] **Execution Complete**: All core operations (`add`, `install`, `push`, `pull`, `status`) implemented and verified.
+- [x] **Fork Detection**: Verified transition from `imported` to `forked`.
+- [x] **Integration Test**: Passed via `test_wo2.sh`.
+- [x] **Distilled**: State packaged for next work order.
+
+**Handoff**: WO2 is finalized. WO3 (Remote Cache & Search) is the next logical step.
 
 ### 6. Integration Test
 

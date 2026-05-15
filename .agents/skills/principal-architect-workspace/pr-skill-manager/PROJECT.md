@@ -11,8 +11,8 @@ Build a portable Skill Manager as a self-dogfooding skill-as-toolbox — a SKILL
 ## Architecture Summary
 
 - **Skill-as-Toolbox:** SKILL.md acts as MCP-equivalent tool catalog; shell scripts mimic MCP tools with JSON in/out.
-- **Global Registry:** `~/.skill-manager/registry/` — Git repo of all owned/imported skills, pushable to GitHub.
-- **Remote Cache:** `~/.skill-manager/cache/` — shallow clones of tracked remote repos.
+- **Global Registry:** `~/.gemini/skill-library/registry/` — Git repo of all owned/imported skills, pushable to GitHub.
+- **Remote Cache:** `~/.gemini/skill-library/cache/` — shallow clones of tracked remote repos.
 - **Project Workspace:** `.agents/skills/` — physical copies materialized from registry.
 - **No daemon, no submodules, no MCP server** in MVP. MCP is a future optimization.
 
@@ -20,10 +20,10 @@ Build a portable Skill Manager as a self-dogfooding skill-as-toolbox — a SKILL
 
 | Status | WO | Title | Scope | Branch |
 |---|---|---|---|---|
-| [ ] | [WO1](wo1-foundation/WORKORDER.md) | Foundation & Registry | `init.sh`, `config.json`, `registry.json`, `lib/common.sh` | `pr-skill-manager-wo1-foundation` |
-| [ ] | [WO2](wo2-core-ops/WORKORDER.md) | Core Skill Operations | `add.sh`, `install.sh`, `push.sh`, `pull.sh`, `status.sh` | `pr-skill-manager-wo2-core-ops` |
-| [ ] | [WO3](wo3-remote-cache/WORKORDER.md) | Remote Cache & Search | `refresh.sh`, `search.sh`, remote cloning | `pr-skill-manager-wo3-remote-cache` |
-| [ ] | [WO4](wo4-skill-integration/WORKORDER.md) | SKILL.md & Integration | SKILL.md authoring, end-to-end testing, self-bootstrap | `pr-skill-manager-wo4-skill-integration` |
+| [x] | [WO1](wo1-foundation/WORKORDER.md) | Foundation & Registry | `init.sh`, `config.json`, `registry.json`, `lib/common.sh` | `pr-skill-manager-wo1-foundation` |
+| [x] | [WO2](wo2-core-ops/WORKORDER.md) | Core Skill Operations | `add.sh`, `install.sh`, `push.sh`, `pull.sh`, `status.sh` | `pr-skill-manager-wo2-core-ops` |
+| [x] | [WO3](wo3-remote-cache/WORKORDER.md) | Remote Cache & Search | `add-remote.sh`, `refresh.sh`, `search.sh`, remote cloning | `pr-skill-manager-wo3-remote-cache` |
+| [x] | [WO4](wo4-skill-integration/WORKORDER.md) | SKILL.md & Integration | SKILL.md authoring, end-to-end testing, self-bootstrap | `pr-skill-manager-wo4-skill-integration` |
 
 ### Dependency Graph
 

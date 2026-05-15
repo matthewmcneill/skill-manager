@@ -55,29 +55,28 @@ The skill-as-toolbox approach is the purest expression of this principle. The ag
                     │
                     ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  ~/.skill-manager/                (Global Home)             │
+│  ~/.gemini/skill-library/           (Global Library)        │
 │                                                             │
-│  ├── config.json                  (tracked repos, defaults) │
-│  ├── registry/                    (Git repo → GitHub)       │
-│  │   ├── registry.json            (origin tracking)         │
-│  │   ├── distillery/SKILL.md                                │
-│  │   ├── systematic-debugging/SKILL.md                      │
-│  │   └── principal-architect/SKILL.md                       │
-│  └── cache/                       (shallow remote clones)   │
-│      ├── antigravity-skillrepo/                             │
-│      └── anthropic-skills/                                  │
+│  ├── config.json              (tracked remotes)             │
+│  ├── registry/                (Git repo → YOUR GitHub)      │
+│  │   ├── registry.json        (origin + fork tracking)      │
+│  │   ├── distillery/          (authored)                    │
+│  │   └── firebase-basics/     (forked from google/skills)   │
+│  └── cache/                   (sparse remote clones)        │
+│      ├── antigravity-skillrepo/ (wide cone — searchable)    │
+│      └── google-skills/         (narrow cone — one skill)   │
 └─────────────────────────────────────────────────────────────┘
                     │
                     │  install / push
                     ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  project-foo/.agents/                                       │
+│  project-foo/.agents/skills/                                │
 │                                                             │
-│  ├── skills.json                  (project manifest)        │
-│  └── skills/                      (physical copies)         │
-│      ├── distillery/SKILL.md                                │
-│      ├── skill-manager/SKILL.md   (self-managing)           │
-│      └── prompt-eng/SKILL.md                                │
+│  ├── skill-manager/           (the skill itself)            │
+│  ├── skill-manager-workspace/                               │
+│  │   └── workspace.json       (library ptr + provenance)    │
+│  ├── distillery/              (physical copy)               │
+│  └── firebase-basics/         (physical copy)               │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -87,48 +86,75 @@ The skill-as-toolbox approach is the purest expression of this principle. The ag
 2. **JSON I/O:** All scripts accept JSON arguments and return JSON responses, mirroring MCP tool contracts for future upgrade path.
 3. **Physical Files Only:** All skill files are physical copies (no symlinks) to satisfy agent sandbox constraints.
 4. **Explicit Propagation:** Changes flow between projects via explicit `push` / `pull` / `install` commands. No background processes.
-5. **Registry as Git Repo:** The global registry at `~/.skill-manager/registry/` is a standard Git repo, pushable to GitHub for cross-machine backup.
+5. **Registry as Git Repo:** The global registry at `~/.gemini/skill-library/registry/` is a standard Git repo, pushable to GitHub for cross-machine backup.
+6. **Portable Provenance:** Each project carries a `workspace.json` with full origin metadata — a new machine can reproduce the exact skill set from this file alone.
 
 ---
 
 ## 3. Data Model
 
-### 3.1 Global Home (`~/.skill-manager/`)
+### 3.1 Three-Tier Data Model
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  GLOBAL: ~/.gemini/skill-library/           (your library)  │
+│  ├── config.json          (tracked remotes)                 │
+│  ├── registry/            (Git repo → YOUR GitHub)          │
+│  │   ├── registry.json    (global origin tracking)          │
+│  │   ├── distillery/      (authored)                        │
+│  │   └── firebase-basics/ (forked from google/skills)       │
+│  └── cache/               (sparse clones of remote repos)   │
+│      ├── google-skills/   (sparse: only checked-out skills) │
+│      └── anthropic-skills/(sparse: full skills/ cone)       │
+├─────────────────────────────────────────────────────────────┤
+│  PROJECT: .agents/skills/skill-manager-workspace/           │
+│  └── workspace.json       (library pointer + provenance)    │
+├─────────────────────────────────────────────────────────────┤
+│  PROJECT: .agents/skills/                                   │
+│  ├── skill-manager/       (the skill itself)                │
+│  ├── distillery/          (physical copy from registry)     │
+│  └── firebase-basics/     (physical copy from registry)     │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 3.2 Global Home (`~/.gemini/skill-library/`)
 
 | Path | Type | Purpose |
 |---|---|---|
-| `config.json` | JSON | Global configuration: tracked remote repos, trust defaults |
-| `registry/` | Git repo | Master collection of all owned/imported skills |
-| `registry/registry.json` | JSON | Origin tracking for each skill (source URL, commit hash, trust tier) |
+| `config.json` | JSON | Global config: tracked remote repos, trust defaults |
+| `registry/` | Git repo | Your personal skill collection (authored + imported + forked), pushable to GitHub |
+| `registry/registry.json` | JSON | Global origin tracking for all skills |
 | `registry/<skill-name>/` | Directory | Skill contents (SKILL.md + assets) |
-| `cache/` | Directory | Shallow clones of remote monorepos for search/import |
-| `cache/<repo-name>/` | Git repo | Filtered clone of a remote skill repository |
+| `cache/` | Directory | Sparse clones of remote repos |
+| `cache/<repo-name>/` | Git repo | `--filter=blob:none --sparse` clone, cone widened per skill |
 
-### 3.2 `config.json` — Global Configuration
+### 3.3 `config.json` — Global Configuration
 
 ```json
 {
   "version": 1,
-  "registryPath": "~/.skill-manager/registry",
-  "cachePath": "~/.skill-manager/cache",
   "remotes": [
     {
       "name": "antigravity-skillrepo",
       "url": "https://github.com/antigravity/skillrepo.git",
       "defaultTrust": 1,
-      "skillsPath": "skills/"
+      "skillsPath": "skills/",
+      "searchable": true
     },
     {
-      "name": "anthropic-skills",
-      "url": "https://github.com/anthropics/skills.git",
+      "name": "google-skills",
+      "url": "https://github.com/google/skills.git",
       "defaultTrust": 2,
-      "skillsPath": "skills/"
+      "skillsPath": "skills/",
+      "searchable": true
     }
   ]
 }
 ```
 
-### 3.3 `registry.json` — Origin Tracking
+The `searchable: true` flag indicates a trusted repo whose entire `skillsPath` is checked out in cache for browsing. One-off imports create cache entries with `searchable: false`.
+
+### 3.4 `registry.json` — Global Origin Tracking
 
 Lives inside `registry/` and tracks the provenance of every skill:
 
@@ -143,36 +169,89 @@ Lives inside `registry/` and tracks the provenance of every skill:
     "prompt-engineering": {
       "type": "imported",
       "origin": {
-        "remote": "antigravity-skillrepo",
+        "repo": "https://github.com/antigravity/skillrepo.git",
+        "branch": "main",
         "path": "skills/prompt-engineering",
         "pinnedHash": "abc123def456",
         "importedAt": "2026-05-15T10:00:00Z"
       },
-      "trustTier": 2
+      "trustTier": 1
+    },
+    "firebase-basics": {
+      "type": "forked",
+      "origin": {
+        "repo": "https://github.com/google/skills.git",
+        "branch": "main",
+        "path": "skills/cloud/firebase-basics",
+        "forkedFromHash": "abc123",
+        "forkedAt": "2026-05-15T14:00:00Z"
+      },
+      "trustTier": 3
     }
   }
 }
 ```
 
-### 3.4 Project Manifest (`skills.json`)
+### 3.5 Three Skill Types
 
-Lives in each project's `.agents/` directory:
+| Type | Meaning | Update Behaviour |
+|---|---|---|
+| `authored` | Created from scratch by you | No upstream to check |
+| `imported` | Unmodified copy from upstream | Can auto-update (respecting trust tier) |
+| `forked` | Imported then modified locally | Show upstream diff, user decides to merge or ignore |
+
+Transition: when `push.sh` detects modifications to an `imported` skill, it automatically flips the type to `forked` and records the fork-point hash.
+
+### 3.6 `workspace.json` — Repo-Local Workspace
+
+Lives in `.agents/skills/skill-manager-workspace/` and is **committed to the project repo**. This is the portable provenance record — when someone clones the repo, this file tells `skill install` exactly where to get each skill.
 
 ```json
 {
   "version": 1,
-  "skills": [
-    "distillery",
-    "systematic-debugging",
-    "skill-manager",
-    "prompt-engineering"
-  ]
+  "library": "~/.gemini/skill-library",
+  "skills": {
+    "distillery": {
+      "type": "authored",
+      "origin": {
+        "repo": "https://github.com/you/skill-registry.git",
+        "branch": "main",
+        "path": "distillery",
+        "pinnedHash": "abc123"
+      }
+    },
+    "firebase-basics": {
+      "type": "forked",
+      "origin": {
+        "repo": "https://github.com/google/skills.git",
+        "branch": "main",
+        "path": "skills/cloud/firebase-basics",
+        "forkedFromHash": "def456",
+        "forkedAt": "2026-05-15T14:00:00Z"
+      },
+      "trustTier": 3
+    }
+  }
 }
 ```
 
-This is intentionally a simple list. The registry.json in the global home holds the full provenance metadata. The project manifest just declares "which skills do I need."
+This replaces the old bare-list `skills.json`. It provides:
+- **Library pointer** — which global library to sync with (overridable per-machine)
+- **Full provenance per skill** — origin repo, branch, path, pinned hash
+- **Portable installs** — a new machine can `skill install` from this file alone
 
-### 3.5 Skill Directory Structure
+### 3.7 Cache Model (Sparse Checkout)
+
+All remote repos use `git clone --filter=blob:none --sparse`:
+
+| Acquisition Mode | Sparse Cone | Searchable |
+|---|---|---|
+| **Trusted repo** (`add-remote`) | Wide — entire `skillsPath/` dir | ✅ Yes — all SKILL.md files materialized |
+| **One-off URL import** (`add --url`) | Narrow — single skill path | ❌ No — only the imported skill |
+
+If a one-off import hits a repo that's already cached (e.g., from a trusted remote), the existing cone is widened with `sparse-checkout add` — no re-clone needed.
+
+### 3.8 Skill Directory Structure
 
 Each skill follows the established convention:
 
@@ -195,18 +274,36 @@ Each script mirrors a planned MCP tool. All scripts:
 - Use exit code 0 for success, non-zero for failure
 - Are idempotent where possible
 
-### 4.1 `scripts/init.sh`
+### 4.0 `scripts/add-remote.sh`
 
-**Purpose:** Initialize the global `~/.skill-manager/` directory structure and registry.
+**Purpose:** Register a new remote skill repository in `config.json`.
 
 ```
-Input:  {} (no arguments)
-Output: {"status": "initialized", "registryPath": "~/.skill-manager/registry", "created": ["config.json", "registry/", "cache/"]}
-Error:  {"error": "Registry already exists at ~/.skill-manager/registry"}
+Input:  {"name": "anthropic-skills", "url": "https://github.com/anthropics/skills.git", "trustTier": 2, "skillsPath": "skills/"}
+Output: {"status": "added", "name": "anthropic-skills", "url": "https://github.com/anthropics/skills.git", "trustTier": 2, "totalRemotes": 2}
+Error:  {"error": "Remote 'anthropic-skills' already exists", "hint": "Use force:true to update"}
 ```
 
 **Behaviour:**
-1. Create `~/.skill-manager/` if it doesn't exist
+1. Read `~/.gemini/skill-library/config.json`
+2. Check if a remote with the same `name` already exists
+3. If not, append to the `remotes` array with fields: `name`, `url`, `defaultTrust`, `skillsPath`
+4. Write back `config.json`
+5. If `{"force": true}`, overwrite an existing remote with the same name
+6. Optionally trigger a `refresh.sh` for the newly added remote if `{"refresh": true}`
+
+### 4.1 `scripts/init.sh`
+
+**Purpose:** Initialize the global `~/.gemini/skill-library/` directory structure and registry.
+
+```
+Input:  {} (no arguments)
+Output: {"status": "initialized", "registryPath": "~/.gemini/skill-library/registry", "created": ["config.json", "registry/", "cache/"]}
+Error:  {"error": "Registry already exists at ~/.gemini/skill-library/registry"}
+```
+
+**Behaviour:**
+1. Create `~/.gemini/skill-library/` if it doesn't exist
 2. Create `registry/` and `git init` inside it
 3. Create `registry/registry.json` with empty skills map
 4. Create `config.json` with defaults
@@ -242,31 +339,37 @@ Error:  {"error": "No cached repos found. Run refresh first.", "hint": "scripts/
 
 ### 4.3 `scripts/add.sh`
 
-**Purpose:** Add a skill to the current project from registry or remote cache.
+**Purpose:** Add a skill to the current project from registry, cache, or a direct GitHub URL.
 
+**Mode 1 — From tracked remote:**
 ```
 Input:  {"name": "prompt-engineering", "source": "antigravity-skillrepo", "project": "/path/to/project"}
-Output: {
-  "status": "added",
-  "name": "prompt-engineering",
-  "source": "cache",
-  "installedTo": "/path/to/project/.agents/skills/prompt-engineering",
-  "hash": "abc123..."
-}
-Error:  {"error": "Skill 'foo' not found in registry or cache"}
+Output: {"status": "added", "name": "prompt-engineering", "source": "cache", "installedTo": "...", "hash": "abc123..."}
+```
+
+**Mode 2 — Direct URL import:**
+```
+Input:  {"url": "https://github.com/google/skills/tree/main/skills/cloud/firebase-basics", "project": "/path/to/project"}
+Output: {"status": "added", "name": "firebase-basics", "source": "url", "installedTo": "...", "hash": "def456..."}
 ```
 
 **Behaviour:**
-1. Look for the skill in `registry/` first (already owned/imported)
-2. If not found, look in `cache/<source>/`
-3. Copy the skill directory into `registry/` (if from cache)
-4. Update `registry/registry.json` with origin metadata
-5. Copy the skill directory into the project's `.agents/skills/`
-6. Update the project's `.agents/skills.json` manifest
+1. If `url` is provided, parse the GitHub URL into `repo`, `branch`, and `path` components
+2. Check if the repo is already in `cache/` — if so, widen sparse checkout; if not, `git clone --filter=blob:none --sparse` and set narrow cone
+3. If `name` is provided instead, look in `registry/` first, then `cache/<source>/`
+4. Copy the skill into `registry/` and update `registry.json` with origin metadata
+5. Copy the skill into the project's `.agents/skills/`
+6. Update `workspace.json` with full provenance (repo, branch, path, pinned hash)
+
+**URL Parsing:** Handles GitHub `/tree/<branch>/<path>` format:
+```
+https://github.com/google/skills/tree/main/skills/cloud/firebase-basics
+         └── repo ──────────┘      └branch┘ └───── path ─────────────┘
+```
 
 ### 4.4 `scripts/install.sh`
 
-**Purpose:** Materialize all skills listed in a project's `skills.json` from the registry.
+**Purpose:** Materialize all skills listed in `workspace.json` from the registry (or from origin URLs on a fresh machine).
 
 ```
 Input:  {"project": "/path/to/project"}
@@ -274,28 +377,30 @@ Output: {
   "status": "installed",
   "skills": [
     {"name": "distillery", "status": "up-to-date"},
-    {"name": "prompt-engineering", "status": "installed"}
+    {"name": "prompt-engineering", "status": "installed", "source": "registry"},
+    {"name": "firebase-basics", "status": "fetched", "source": "origin"}
   ],
-  "total": 2
+  "total": 3
 }
-Error:  {"error": "Skill 'foo' listed in skills.json but not found in registry"}
 ```
 
 **Behaviour:**
-1. Read project's `.agents/skills.json`
-2. For each listed skill, copy from `registry/<skill-name>/` → project's `.agents/skills/<skill-name>/`
-3. Report status (installed, up-to-date, missing)
+1. Read `workspace.json` from `.agents/skills/skill-manager-workspace/`
+2. For each skill, try registry first; if missing, use `origin` URL to fetch via sparse checkout
+3. Copy into project's `.agents/skills/<skill-name>/`
+4. Report per-skill status (up-to-date, installed from registry, fetched from origin)
 
 ### 4.5 `scripts/push.sh`
 
-**Purpose:** Copy modified skills from project back to registry and optionally push to GitHub.
+**Purpose:** Copy modified skills from project back to registry, detect forks, and optionally push to GitHub.
 
 ```
 Input:  {"project": "/path/to/project", "skills": ["distillery"], "remote": false}
 Output: {
   "status": "pushed",
   "skills": [
-    {"name": "distillery", "status": "updated", "filesChanged": 2}
+    {"name": "distillery", "status": "updated", "filesChanged": 2},
+    {"name": "firebase-basics", "status": "forked", "filesChanged": 1, "previousType": "imported"}
   ],
   "committed": true,
   "commitHash": "abc123...",
@@ -306,8 +411,9 @@ Output: {
 **Behaviour:**
 1. For each specified skill (or all if not specified), compare project's copy with registry copy
 2. Copy changed files from project → registry
-3. `git add` and `git commit` in registry with auto-generated message
-4. If `remote: true`, `git push` to GitHub
+3. **Fork detection:** If an `imported` skill has been modified, flip its type to `forked` in both `registry.json` and `workspace.json`, recording the fork-point hash
+4. `git add` and `git commit` in registry with auto-generated message
+5. If `remote: true`, `git push` to GitHub
 
 ### 4.6 `scripts/pull.sh`
 
@@ -329,7 +435,7 @@ Output: {
 
 ### 4.7 `scripts/status.sh`
 
-**Purpose:** Show installed skills with version and sync status.
+**Purpose:** Show installed skills with version, type, and sync status.
 
 ```
 Input:  {"project": "/path/to/project"}
@@ -338,47 +444,52 @@ Output: {
     {
       "name": "distillery",
       "type": "authored",
-      "syncStatus": "modified-locally",
-      "registryHash": "abc...",
-      "projectHash": "def...",
-      "trustTier": null
+      "syncStatus": "modified-locally"
     },
     {
       "name": "prompt-engineering",
       "type": "imported",
       "syncStatus": "up-to-date",
-      "origin": "antigravity-skillrepo",
-      "trustTier": 2,
-      "updateAvailable": true,
-      "latestRemoteHash": "ghi..."
+      "trustTier": 1,
+      "updateAvailable": true
+    },
+    {
+      "name": "firebase-basics",
+      "type": "forked",
+      "syncStatus": "up-to-date",
+      "trustTier": 3,
+      "upstreamDiverged": true
     }
   ]
 }
 ```
 
 **Behaviour:**
-1. Read project's `skills.json` and compare with registry state
-2. For imported skills, compare `pinnedHash` with latest in cache
+1. Read `workspace.json` and compare with registry state
+2. For imported/forked skills, compare hashes with latest in cache
 3. Compute sync status: `up-to-date`, `modified-locally`, `registry-ahead`, `diverged`
 
 ### 4.8 `scripts/refresh.sh`
 
-**Purpose:** Update (or initially clone) remote repo caches.
+**Purpose:** Update (or initially clone) remote repo caches using sparse checkout.
 
 ```
 Input:  {"remote": "all"}
 Output: {
   "refreshed": [
-    {"name": "antigravity-skillrepo", "status": "updated", "newSkills": 3},
-    {"name": "anthropic-skills", "status": "cloned", "totalSkills": 15}
+    {"name": "antigravity-skillrepo", "status": "updated", "newSkills": 3, "searchable": true},
+    {"name": "google-skills", "status": "cloned", "totalSkills": 15, "searchable": true}
   ]
 }
 ```
 
 **Behaviour:**
 1. Read `config.json` for tracked remotes
-2. For each remote: if not yet cached, do `git clone --filter=blob:none --sparse`; if cached, do `git fetch` + `git checkout`
-3. Report results
+2. For each remote:
+   - If not yet cached: `git clone --filter=blob:none --sparse <url> <cache-path>`
+   - If `searchable: true`: set sparse cone to entire `skillsPath/` directory
+   - If already cached: `git -C <cache-path> fetch origin && git checkout`
+3. Report results including skill count
 
 ### 4.9 `scripts/update.sh` (Phase 2)
 
@@ -417,20 +528,21 @@ The SKILL.md uses **progressive disclosure**:
 skill-manager/
 ├── SKILL.md                      ← agent instructions + command reference
 ├── scripts/
-│   ├── init.sh                   ← initialize ~/.skill-manager/
+│   ├── init.sh                   ← initialize ~/.gemini/skill-library/
 │   ├── search.sh                 ← search cached repos
-│   ├── add.sh                    ← add skill to project
-│   ├── install.sh                ← materialize skills from registry
-│   ├── push.sh                   ← project edits → registry
+│   ├── add.sh                    ← add skill (from remote or URL)
+│   ├── install.sh                ← materialize skills from workspace.json
+│   ├── push.sh                   ← project edits → registry (fork detection)
 │   ├── pull.sh                   ← registry → project
-│   ├── status.sh                 ← show sync status
-│   ├── refresh.sh                ← update remote caches
+│   ├── status.sh                 ← show sync/fork status
+│   ├── refresh.sh                ← update remote caches (sparse)
+│   ├── add-remote.sh             ← register a trusted remote repo
 │   └── update.sh                 ← apply updates (Phase 2)
 ├── references/
-│   ├── registry-format.md        ← registry.json spec
+│   ├── registry-format.md        ← registry.json + workspace.json spec
 │   └── trust-tiers.md            ← tier enforcement rules
 └── lib/
-    └── common.sh                 ← shared functions (JSON parsing, error handling)
+    └── common.sh                 ← shared functions (JSON, URL parsing, error handling)
 ```
 
 ---
@@ -452,7 +564,7 @@ Project A                  Registry                  Project B
 ### 6.2 Imported Skills (Unidirectional from remote)
 
 ```
-Remote Repo               Cache                    Registry              Project
+Remote Repo               Cache (sparse)           Registry              Project
    │                        │                         │                     │
    │──── refresh ──────────►│                         │                     │
    │                        │                         │                     │
@@ -461,7 +573,23 @@ Remote Repo               Cache                    Registry              Project
    │                        │                         │──── install ───────►│
 ```
 
-### 6.3 Cross-Machine via GitHub
+### 6.3 Forked Skills (Diverged from upstream)
+
+```
+Remote Repo               Cache (sparse)           Registry              Project
+   │                        │                         │                     │
+   │──── refresh ──────────►│                         │                     │
+   │                        │                         │                     │
+   │                  "upstream moved"                │                     │
+   │                  "show diff to user"             │                     │
+   │                        │                         │                     │
+   │                        │     user decides:       │                     │
+   │                        │     merge / ignore      │                     │
+   │                        │                         │◄── push (edits) ───│
+   │                        │                         │   type: forked      │
+```
+
+### 6.4 Cross-Machine via GitHub
 
 ```
 Machine A                  GitHub (registry remote)   Machine B
@@ -484,12 +612,12 @@ The project is decomposed into four work orders, designed for sequential executi
 |---|---|---|---|---|
 | WO1 | Foundation & Registry | `init.sh`, `config.json`, `registry.json`, directory structure, `lib/common.sh` | None | ~3 hours |
 | WO2 | Core Skill Operations | `add.sh`, `install.sh`, `push.sh`, `pull.sh`, `status.sh`, `skills.json` | WO1 | ~4 hours |
-| WO3 | Remote Cache & Search | `refresh.sh`, `search.sh`, remote repo cloning, search index | WO1 | ~3 hours |
+| WO3 | Remote Cache & Search | `add-remote.sh`, `refresh.sh`, `search.sh`, remote repo cloning, search index | WO1 | ~3 hours |
 | WO4 | SKILL.md & Integration | SKILL.md authoring, end-to-end testing, self-bootstrapping verification | WO1, WO2, WO3 | ~3 hours |
 
 ### WO1: Foundation & Registry
 
-**Objective:** Establish the global `~/.skill-manager/` directory structure, configuration format, and shared script library.
+**Objective:** Establish the global `~/.gemini/skill-library/` directory structure, configuration format, and shared script library.
 
 **Deliverables:**
 - [ ] `scripts/init.sh` — creates directory structure, initializes git repo
@@ -580,3 +708,8 @@ Session-scoped file watcher (`skill watch`) or launchd daemon for automatic prop
 | D6 | Flat skill namespace | No sub-directory namespacing (`@org/skill`). Collision = user must rename. Matches `.agents/skills/` flat convention. |
 | D7 | Progressive disclosure in SKILL.md | Keep body under ~300 lines. Detailed specs in `references/`. Minimises token cost per session. |
 | D8 | `jq` as JSON dependency | All scripts use `jq` for JSON parsing. It's ubiquitous on macOS (via Homebrew) and Linux. Single external dependency. |
+| D9 | Global home at `~/.gemini/skill-library/` | Inside the `~/.gemini/` directory tree, which is always within the AI agent's sandbox permissions. Override via `SKILL_MANAGER_HOME` env var. |
+| D10 | Repo-local `workspace.json` | Replaces bare `skills.json` list. Carries full provenance (origin repo, branch, path, hash) so `skill install` works on a fresh machine with no pre-configured library. |
+| D11 | Sparse checkout for cache | `--filter=blob:none --sparse` minimises disk usage. Trusted repos get wide cones (searchable). One-off imports get narrow cones. Same repo never cloned twice. |
+| D12 | Three skill types (authored/imported/forked) | `push.sh` auto-detects when an imported skill is modified and transitions it to `forked`, preserving the fork-point hash for future upstream merge decisions. |
+| D13 | Deep GitHub URL parsing in `add.sh` | Accepts `https://github.com/org/repo/tree/branch/path` format, decomposes into repo + branch + path. Enables paste-a-link workflow for one-off skill imports. |
