@@ -9,13 +9,6 @@
         "path": "skills/skill-creator"
       }
     },
-    "systematic-debugging": {
-      "type": "imported",
-      "origin": {
-        "repo": "https://github.com/obra/superpowers.git",
-        "path": "skills/systematic-debugging"
-      }
-    },
     "distillery": {
       "type": "imported",
       "origin": {
@@ -29,6 +22,46 @@
         "repo": "https://github.com/matthewmcneill/agent-skills.git",
         "path": "skills/principal-architect"
       }
+    },
+    "pio-manager": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/jl-codes/platformio-mcp.git",
+        "branch": "main",
+        "path": ".agents/skills/pio-manager",
+        "pinnedHash": "09f3d8e18d10af174bbdf9ae82d80a840ed238f5"
+      },
+      "importedAt": "2026-05-15T22:32:44Z"
+    },
+    "terrashark": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/LukasNiessen/terrashark.git",
+        "branch": "main",
+        "path": "",
+        "pinnedHash": "295f5d15167efa0bd9786e1a70e20f0e03df3fca"
+      },
+      "importedAt": "2026-05-15T22:38:51Z"
+    },
+    "mysql": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/planetscale/database-skills.git",
+        "branch": "main",
+        "path": "skills/mysql",
+        "pinnedHash": "b156f4ca73c03d0350438bfd042331aaef6eec77"
+      },
+      "importedAt": "2026-05-15T22:40:52Z"
+    },
+    "postgres": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/planetscale/database-skills.git",
+        "branch": "main",
+        "path": "skills/postgres",
+        "pinnedHash": "b156f4ca73c03d0350438bfd042331aaef6eec77"
+      },
+      "importedAt": "2026-05-15T22:40:53Z"
     }
   }
 }

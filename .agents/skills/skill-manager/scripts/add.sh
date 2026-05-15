@@ -105,7 +105,7 @@ fi
 if [[ ! -d "$SKILL_REGISTRY_PATH/$NAME" ]]; then
     mkdir -p "$SKILL_REGISTRY_PATH/$NAME"
     if command -v rsync >/dev/null 2>&1; then
-        rsync -a "$SKILL_SRC_DIR/" "$SKILL_REGISTRY_PATH/$NAME/"
+        rsync -a --exclude ".git" "$SKILL_SRC_DIR/" "$SKILL_REGISTRY_PATH/$NAME/"
     else
         cp -R "$SKILL_SRC_DIR/" "$SKILL_REGISTRY_PATH/$NAME/"
     fi
@@ -139,7 +139,7 @@ fi
 
 mkdir -p "$PROJECT_SKILL_DIR"
 if command -v rsync >/dev/null 2>&1; then
-    rsync -a "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
+    rsync -a --exclude ".git" "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
 else
     cp -R "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
 fi

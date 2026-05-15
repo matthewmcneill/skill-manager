@@ -69,7 +69,7 @@ resolve_project() {
     local project="$1"
     if [[ "$project" == "global" ]]; then
         export PROJECT_ROOT="$HOME/.gemini/antigravity"
-        export SKILLS_DIR="$PROJECT_ROOT/custom-skills"
+        export SKILLS_DIR="$PROJECT_ROOT/skills"
         export WORKSPACE_FILE="$PROJECT_ROOT/skills.json"
     else
         export PROJECT_ROOT="$project"
@@ -111,10 +111,10 @@ parse_frontmatter() {
         return 1
     fi
     
-    # Extract block between --- and ---
+    # Extract only the FIRST block between --- and ---
     local frontmatter
-    # Use sed to get lines between the first two ---
-    frontmatter=$(sed -n '/^---$/,/^---$/p' "$file" | sed '1d;$d')
+    # Use sed to get lines from first --- to the next ---
+    frontmatter=$(sed -n '/^---$/,/^---$/p' "$file" | sed -n '1,/^---$/p' | sed '1d;$d')
     
     if [[ -z "$frontmatter" ]]; then
         echo '{"name": "", "description": ""}'
@@ -125,7 +125,7 @@ parse_frontmatter() {
     local name=$(echo "$frontmatter" | grep "^name:" | head -n 1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//;s/^'\''//;s/'\''$//')
     local description=$(echo "$frontmatter" | grep "^description:" | head -n 1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//;s/^'\''//;s/'\''$//')
     
-    jq -n --arg name "$name" --arg desc "$description" '{name: $name, description: $desc}'
+    jq -nc --arg name "$name" --arg desc "$description" '{name: $name, description: $desc}'
 }
 
 # Recursive skill discovery
@@ -152,7 +152,7 @@ discover_skills() {
         [[ -z "$name" || "$name" == "null" ]] && name="$dir_name"
         local desc=$(echo "$fm_data" | jq -r '.description // empty')
 
-        results+=("$(jq -n \
+        results+=("$(jq -nc \
             --arg name "$name" \
             --arg desc "$desc" \
             --arg path "$rel_path" \
@@ -163,6 +163,6 @@ discover_skills() {
     if [[ ${#results[@]} -eq 0 ]]; then
         echo '[]'
     else
-        printf '%s\n' "${results[@]}" | jq -s .
+        printf '%s\n' "${results[@]}" | jq -sc .
     fi
 }

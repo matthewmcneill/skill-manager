@@ -14,3 +14,12 @@ __pycache__/
 *.swp
 *.swo
 *~
+
+# Skills Management
+# Ignore physical copies of imported skills to prevent duplicate indexing
+# when this repository is used as a remote library.
+.agents/skills/*
+
+# Exceptions: Keep the primary skill and project-specific state
+!.agents/skills/skill-manager/
+!.agents/skills/principal-architect-workspace/

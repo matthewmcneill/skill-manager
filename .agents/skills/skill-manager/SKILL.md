@@ -1,6 +1,6 @@
 ---
 name: skill-manager
-description: Manage, version, and sync AI skills across projects and globally. Use this skill to find new capabilities, add skills to your project or install them platform-wide, sync edits back to your library, and share skills between different workspace contexts. Trigger this skill whenever the user mentions finding skills, searching for skills, adding skills from GitHub, installing skills, installing skills globally, managing their skill library, syncing or pushing skill changes, checking skill status, setting up a new project's skills, making a skill available everywhere, or importing capabilities from external repositories. Also use when the user pastes a GitHub URL to a skill directory.
+description: Manage, version, and sync AI skills across projects and globally. Use this skill to find new capabilities, add skills to your project or install them platform-wide, sync edits back to your library, and share skills between different workspace contexts. Trigger this skill whenever the user mentions finding skills, searching for skills, adding skills from GitHub, installing skills, installing skills globally, managing their skill library, syncing or pushing skill changes, checking skill status, setting up a new project's skills, making a skill available everywhere, or importing capabilities from external repositories. Also use when the user pastes a GitHub URL to a skill directory, or when they want to remove, uninstall, delete, prune, or clean up skills they no longer need in their project or global library.
 ---
 
 # Skill Manager
@@ -74,6 +74,13 @@ Shows sync status, fork status, and versions for all installed skills.
 - **Output:** `{"skills": [{"name": "...", "type": "authored|imported|forked", "syncStatus": "..."}]}`
 - **Example:** `run_command('<SKILL_DIR>/scripts/status.sh \'{"project": "."}\'')`
 
+### `remove` — Remove a Skill
+Removes a skill from the current project. Optionally purges it from the global registry.
+- **When to use:** When the user wants to uninstall or remove a skill they no longer need.
+- **Input:** `{"name": "string", "project": "string", "purge": boolean}`
+- **Output:** `{"status": "removed", "name": "...", "removedFrom": "...", "purged": false}`
+- **Example:** `run_command('<SKILL_DIR>/scripts/remove.sh \'{"name": "old-skill", "project": "."}\'')`
+
 ### `refresh` — Update Caches
 Updates sparse clones of remote repositories.
 - **When to use:** Before searching to ensure you have the latest catalog.
@@ -100,6 +107,10 @@ Registers a remote repository for searching and importing skills. Skills are dis
 ### Adding a Skill from a GitHub URL
 1. `add {"url": "https://github.com/...", "project": "."}`
 2. The manager will cache the repo, extract the skill, and register it.
+
+### Removing a Skill
+1. `remove {"name": "...", "project": "."}`
+2. To also remove from your global library: `remove {"name": "...", "project": ".", "purge": true}`
 
 ### Installing a Skill Globally
 Use `"project": "global"` to install a skill into the platform-wide `custom-skills/` directory (`~/.gemini/antigravity/custom-skills/`). Skills installed globally are available in **all sessions across all workspaces**.

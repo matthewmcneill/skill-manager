@@ -38,54 +38,35 @@ search_dir() {
     local discovered
     discovered=$(discover_skills "$dir")
     
-    local skill_count
-    skill_count=$(echo "$discovered" | jq 'length')
+    # Filter and score using jq directly
+    local matches
+    matches=$(echo "$discovered" | jq -nc --arg query "$QUERY" --arg source "$source_name" '
+      inputs | .[] |
+      . as $s |
+      ($s.name | ascii_downcase) as $name |
+      ($s.description | ascii_downcase) as $desc |
+      ($query | ascii_downcase) as $q |
+      (if $name == $q then 100
+       elif ($name | contains($q)) then 50
+       elif ($desc | contains($q)) then 10
+       else 0 end) as $score |
+      select($score > 0) |
+      $s + {remote: $source, score: $score}
+    ')
     
-    local i=0
-    while [[ $i -lt $skill_count ]]; do
-        local entry=$(echo "$discovered" | jq -c ".[$i]")
-        local name=$(echo "$entry" | jq -r '.name')
-        local desc=$(echo "$entry" | jq -r '.description')
-        local rel_path=$(echo "$entry" | jq -r '.path')
-        local skill_dir_path=$(echo "$entry" | jq -r '.skill_dir')
-        
-        # Match query (case-insensitive)
-        local match=false
-        local score=0
-        
-        # Exact name match
-        if [[ "${name:l}" == "${QUERY:l}" ]]; then
-            match=true
-            score=100
-        # Substring name match
-        elif [[ "${name:l}" == *"${QUERY:l}"* ]]; then
-            match=true
-            score=50
-        # Description match
-        elif [[ "${desc:l}" == *"${QUERY:l}"* ]]; then
-            match=true
-            score=10
-        fi
-        
-        if [[ "$match" == "true" ]]; then
+    if [[ -n "$matches" ]]; then
+        while read -r entry; do
+            [[ -z "$entry" ]] && continue
+            local skill_dir_path=$(echo "$entry" | jq -r '.skill_dir')
             # Get latest hash if in a git repo
             local hash=""
-            if [[ -d "$dir/.git" || -d "$(dirname "$dir")/.git" ]]; then
+            if [[ -d "$dir/.git" || -d "$(dirname "$dir")/.git" || -d "$(dirname "$(dirname "$dir")")/.git" ]]; then
                 hash=$(cd "$skill_dir_path" && git rev-parse HEAD 2>/dev/null)
             fi
             
-            RESULTS+=("$(jq -n \
-                --arg name "$name" \
-                --arg desc "$desc" \
-                --arg remote "$source_name" \
-                --arg path "$rel_path" \
-                --arg hash "$hash" \
-                --argjson score "$score" \
-                '{name: $name, description: $desc, remote: $remote, path: $path, latestHash: $hash, score: $score}')")
-        fi
-        
-        (( i++ ))
-    done
+            RESULTS+=("$(echo "$entry" | jq -nc --arg hash "$hash" 'inputs | .latestHash = $hash | del(.skill_dir)')")
+        done <<< "$matches"
+    fi
 }
 
 # 1. Search Local Registry
