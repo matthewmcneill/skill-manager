@@ -1,6 +1,6 @@
 ---
 name: skill-manager
-description: Manage, version, and sync AI skills across projects. Use this skill to find new capabilities, add skills to your project, sync edits back to your library, and share skills between different workspace contexts.
+description: Manage, version, and sync AI skills across projects. Use this skill to find new capabilities, add skills to your project, sync edits back to your library, and share skills between different workspace contexts. Trigger this skill whenever the user mentions finding skills, searching for skills, adding skills from GitHub, installing skills, managing their skill library, syncing or pushing skill changes, checking skill status, setting up a new project's skills, or importing capabilities from external repositories. Also use when the user pastes a GitHub URL to a skill directory.
 ---
 
 # Skill Manager
@@ -94,10 +94,23 @@ Registers a remote repository for searching and importing skills.
 3. `add {"name": "...", "project": "."}`
 4. Verify with `status`
 
+### Adding a Skill from a GitHub URL
+1. `add {"url": "https://github.com/...", "project": "."}`
+2. The manager will cache the repo, extract the skill, and register it.
+
 ### Improving an Authored Skill
 1. Edit the `SKILL.md` in `.agents/skills/<name>/`.
 2. Test the new instructions.
 3. `push {"project": ".", "skills": ["<name>"]}` to save to your library.
+
+### Setting Up on a New Machine
+1. `init`
+2. `install {"project": "."}` (reads `workspace.json` and fetches all required skills)
+
+### Checking for Upstream Changes on Forked Skills
+1. `refresh`
+2. `status`
+3. Review diverged skills and decide whether to `pull` (overwrite) or keep your fork.
 
 ## Error Handling
 
