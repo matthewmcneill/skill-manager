@@ -31,6 +31,12 @@ json_response() {
     jq -n "${args[@]}" '$ARGS.named'
 }
 
+# JSON response helper for pre-formed JSON
+# Usage: json_response_raw '{"key": "value"}'
+json_response_raw() {
+    echo "$1"
+}
+
 # JSON error helper
 # Usage: json_error "message" "hint"
 json_error() {
@@ -63,21 +69,21 @@ parse_github_url() {
     # Remove trailing slash
     url="${url%/}"
     
-    local repo branch path
+    local repo branch skill_path
     
     if [[ "$url" =~ ^https://github\.com/([^/]+)/([^/]+)/tree/([^/]+)/(.*)$ ]]; then
         repo="https://github.com/${match[1]}/${match[2]}.git"
         branch="${match[3]}"
-        path="${match[4]}"
+        skill_path="${match[4]}"
     elif [[ "$url" =~ ^https://github\.com/([^/]+)/([^/]+)$ ]]; then
         repo="https://github.com/${match[1]}/${match[2]}.git"
         branch="main"
-        path=""
+        skill_path=""
     else
         return 1
     fi
     
-    echo "repo='$repo' branch='$branch' path='$path'"
+    jq -n --arg repo "$repo" --arg branch "$branch" --arg path "$skill_path" '{repo: $repo, branch: $branch, path: $path}'
 }
 
 # SKILL.md frontmatter parser

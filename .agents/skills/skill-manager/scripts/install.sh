@@ -14,7 +14,7 @@ fi
 
 PROJECT_PATH=$(echo "$INPUT" | jq -r '.project // empty')
 if [[ -z "$PROJECT_PATH" ]]; then
-    json_error "Missing project path" "Provide 'project' in JSON input"
+    json_error "Missing project path" "Provide 'project' in JSON input. Example: {\"project\": \".\"}"
 fi
 
 # Load global config
@@ -46,7 +46,7 @@ for NAME in $SKILL_NAMES; do
         if [[ -n "$ORIGIN" && "$ORIGIN" != "null" ]]; then
             REPO=$(echo "$ORIGIN" | jq -r '.repo')
             BRANCH=$(echo "$ORIGIN" | jq -r '.branch')
-            PATH=$(echo "$ORIGIN" | jq -r '.path')
+            REMOTE_PATH=$(echo "$ORIGIN" | jq -r '.path')
             
             REPO_NAME=$(basename "$REPO" .git)
             CACHE_PATH="$SKILL_CACHE_PATH/$REPO_NAME"
@@ -55,10 +55,14 @@ for NAME in $SKILL_NAMES; do
                 git clone -q --filter=blob:none --sparse "$REPO" "$CACHE_PATH" || continue
             fi
             
-            (cd "$CACHE_PATH" && git sparse-checkout add "$PATH") || continue
+            (cd "$CACHE_PATH" && git sparse-checkout add "$REMOTE_PATH") || continue
             
             mkdir -p "$SKILL_REGISTRY_PATH/$NAME"
-            cp -R "$CACHE_PATH/$PATH/" "$SKILL_REGISTRY_PATH/$NAME/"
+            if command -v rsync >/dev/null 2>&1; then
+                rsync -a "$CACHE_PATH/$REMOTE_PATH/" "$SKILL_REGISTRY_PATH/$NAME/"
+            else
+                cp -R "$CACHE_PATH/$REMOTE_PATH/" "$SKILL_REGISTRY_PATH/$NAME/"
+            fi
             
             # Update registry.json
             TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -82,7 +86,11 @@ for NAME in $SKILL_NAMES; do
     # 2. Copy to Project if missing or check for updates (simplified check for now)
     if [[ ! -d "$PROJECT_SKILL_DIR" ]]; then
         mkdir -p "$PROJECT_SKILL_DIR"
-        cp -R "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
+        if command -v rsync >/dev/null 2>&1; then
+            rsync -a "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
+        else
+            cp -R "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
+        fi
         RESULTS[$NAME]="{\"status\": \"$STATUS\", \"source\": \"$SOURCE\"}"
     else
         # For MVP, we just report up-to-date if directory exists

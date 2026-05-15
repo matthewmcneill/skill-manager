@@ -17,7 +17,7 @@ SKILLS_TO_PUSH=($(echo "$INPUT" | jq -r '.skills[]? // empty'))
 REMOTE_PUSH=$(echo "$INPUT" | jq -r '.remote // false')
 
 if [[ -z "$PROJECT_PATH" ]]; then
-    json_error "Missing project path" "Provide 'project' in JSON input"
+    json_error "Missing project path" "Provide 'project' in JSON input. Example: {\"project\": \".\"}"
 fi
 
 # Load global config

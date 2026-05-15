@@ -19,7 +19,7 @@ URL=$(echo "$INPUT" | jq -r '.url // empty')
 FORCE=$(echo "$INPUT" | jq -r '.force // false')
 
 if [[ -z "$PROJECT_PATH" ]]; then
-    json_error "Missing project path" "Provide 'project' in JSON input"
+    json_error "Missing project path" "Provide 'project' in JSON input. Example: {\"name\": \"distillery\", \"project\": \".\"}"
 fi
 
 # Load global config
@@ -31,7 +31,9 @@ if [[ -n "$URL" ]]; then
     if [[ $? -ne 0 ]]; then
         json_error "Invalid GitHub URL" "Format: https://github.com/org/repo/tree/branch/path"
     fi
-    eval "$parsed" # Sets $repo, $branch, $path
+    repo=$(echo "$parsed" | jq -r '.repo')
+    branch=$(echo "$parsed" | jq -r '.branch')
+    remote_path=$(echo "$parsed" | jq -r '.path')
     
     REPO_NAME=$(basename "$repo" .git)
     CACHE_PATH="$SKILL_CACHE_PATH/$REPO_NAME"
@@ -44,21 +46,21 @@ if [[ -n "$URL" ]]; then
     fi
     
     # Widen cone for the specific path
-    (cd "$CACHE_PATH" && git sparse-checkout add "$path") || json_error "Failed to add path to sparse-checkout" "$path"
+    (cd "$CACHE_PATH" && git sparse-checkout add "$remote_path") || json_error "Failed to add path to sparse-checkout" "$remote_path"
     
     # Identify skill name from path or repo
     if [[ -z "$NAME" ]]; then
-        NAME=$(basename "$path")
+        NAME=$(basename "$remote_path")
         [[ -z "$NAME" ]] && NAME="$REPO_NAME"
     fi
     
-    SKILL_SRC_DIR="$CACHE_PATH/$path"
+    SKILL_SRC_DIR="$CACHE_PATH/$remote_path"
     PINNED_HASH=$(cd "$CACHE_PATH" && git rev-parse HEAD)
     
     ORIGIN_JSON=$(jq -n \
         --arg repo "$repo" \
         --arg branch "$branch" \
-        --arg path "$path" \
+        --arg path "$remote_path" \
         --arg pinnedHash "$PINNED_HASH" \
         '{repo: $repo, branch: $branch, path: $path, pinnedHash: $pinnedHash}')
 else
@@ -106,7 +108,11 @@ fi
 # 3. Copy to Registry if not there (and update registry.json)
 if [[ ! -d "$SKILL_REGISTRY_PATH/$NAME" ]]; then
     mkdir -p "$SKILL_REGISTRY_PATH/$NAME"
-    cp -R "$SKILL_SRC_DIR/" "$SKILL_REGISTRY_PATH/$NAME/"
+    if command -v rsync >/dev/null 2>&1; then
+        rsync -a "$SKILL_SRC_DIR/" "$SKILL_REGISTRY_PATH/$NAME/"
+    else
+        cp -R "$SKILL_SRC_DIR/" "$SKILL_REGISTRY_PATH/$NAME/"
+    fi
     
     # Update registry.json
     TYPE="imported"
@@ -136,7 +142,11 @@ if [[ -d "$PROJECT_SKILL_DIR" && "$FORCE" != "true" ]]; then
 fi
 
 mkdir -p "$PROJECT_SKILL_DIR"
-cp -R "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
+if command -v rsync >/dev/null 2>&1; then
+    rsync -a "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
+else
+    cp -R "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
+fi
 
 # 5. Update workspace.json
 WORKSPACE_DIR="$PROJECT_PATH/.agents/skills/skill-manager-workspace"

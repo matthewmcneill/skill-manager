@@ -52,8 +52,10 @@ while IFS= read -r remote_json; do
     (
         cd "$CACHE_PATH" || exit 1
         git fetch -q origin 2>/dev/null
-        # Try to checkout main or master
-        git checkout -q origin/main 2>/dev/null || git checkout -q origin/master 2>/dev/null
+        # Detect default branch
+        DEFAULT_BRANCH=$(git symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||')
+        DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
+        git checkout -q "origin/$DEFAULT_BRANCH" 2>/dev/null || git checkout -q origin/master 2>/dev/null
         
         if [[ "$searchable" == "true" ]]; then
             # Set sparse checkout to include the skills path
