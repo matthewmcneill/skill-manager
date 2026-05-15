@@ -74,16 +74,17 @@ else
         ORIGIN_JSON=$(jq -r ".skills[\"$NAME\"].origin // empty" "$SKILL_REGISTRY_PATH/registry.json")
     elif [[ -n "$SOURCE" && -d "$SKILL_CACHE_PATH/$SOURCE" ]]; then
         # Look in specific cache
-        # This part is simplified; ideally we'd search for the skill in the cache
-        # For now, assume path is standard (skills/<name>)
-        SKILL_SRC_DIR="$SKILL_CACHE_PATH/$SOURCE/skills/$NAME"
+        # Retrieve skillsPath from config
+        SKILLS_PATH=$(jq -r ".remotes[] | select(.name == \"$SOURCE\") | .skillsPath // \"skills/\"" "$SKILL_MANAGER_HOME/config.json")
+        
+        SKILL_SRC_DIR="$SKILL_CACHE_PATH/$SOURCE/${SKILLS_PATH%/}/$NAME"
         if [[ ! -d "$SKILL_SRC_DIR" ]]; then
              # Try root of cache
              SKILL_SRC_DIR="$SKILL_CACHE_PATH/$SOURCE/$NAME"
         fi
         
         if [[ ! -d "$SKILL_SRC_DIR" ]]; then
-            json_error "Skill not found in cache '$SOURCE'" "Try providing a full URL"
+            json_error "Skill not found in cache '$SOURCE' at '$SKILL_SRC_DIR'" "Try providing a full URL"
         fi
         
         # Get hash
@@ -94,7 +95,7 @@ else
         ORIGIN_JSON=$(jq -n \
             --arg repo "$REPO_URL" \
             --arg branch "main" \
-            --arg path "$NAME" \
+            --arg path "${SKILLS_PATH%/}/$NAME" \
             --arg pinnedHash "$PINNED_HASH" \
             '{repo: $repo, branch: $branch, path: $path, pinnedHash: $pinnedHash}')
     else
