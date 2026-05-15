@@ -54,8 +54,8 @@ Read the full design document for architectural context: `docs/design.md` (secti
   1. Read `config.json` to get list of tracked remotes
   2. For each remote (or the specified one):
      - If not yet cached: `git clone --filter=blob:none --sparse <url> <cache-path>`
+     - If `searchable: true` in config: `git -C <cache-path> sparse-checkout set <skillsPath>` (wide cone for browsing)
      - If already cached: `git -C <cache-path> fetch origin && git -C <cache-path> checkout origin/main`
-     - Enable sparse checkout and set cone patterns for the `skillsPath` configured for each remote
   3. Count discoverable skills (directories containing a SKILL.md)
 - [ ] Return JSON response per contract
 - [ ] Handle network errors gracefully — return partial results if some remotes fail

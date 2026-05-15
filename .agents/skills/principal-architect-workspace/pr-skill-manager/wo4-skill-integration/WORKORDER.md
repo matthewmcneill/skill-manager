@@ -67,7 +67,7 @@ Also read the existing skills in `.agents/skills/` (particularly `skill-creator/
 
 - [ ] Detailed spec for `config.json` schema (all fields, types, defaults)
 - [ ] Detailed spec for `registry.json` schema (all fields, types, examples)
-- [ ] Detailed spec for project-side `skills.json` schema
+- [ ] Detailed spec for project-side `workspace.json` schema
 - [ ] Include example files for each
 
 ### 3. Create `references/trust-tiers.md`
@@ -88,7 +88,7 @@ This is the critical test: the skill-manager must be able to manage itself.
   ```
 - [ ] Update `registry.json` to register it as an authored skill
 - [ ] Create a fresh test project directory
-- [ ] Create a `skills.json` listing `["skill-manager"]`
+- [ ] Create a `workspace.json` listing `["skill-manager"]`
 - [ ] Run `install.sh` to materialize the skill into the test project
 - [ ] Verify the skill appears in the test project's `.agents/skills/skill-manager/`
 - [ ] Modify the SKILL.md in the test project (e.g., add a comment)

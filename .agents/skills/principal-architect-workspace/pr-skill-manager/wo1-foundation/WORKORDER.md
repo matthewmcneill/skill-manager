@@ -33,6 +33,8 @@ Read the full design document for architectural context: `docs/design.md` (secti
 - [ ] JSON error helper: `json_error()` — outputs `{"error": "message", "hint": "suggestion"}` to stderr and exits non-zero
 - [ ] Config loader: `load_config()` — reads `~/.gemini/skill-library/config.json`, exports key paths as shell vars
 - [ ] Path resolver: `resolve_skill_manager_home()` — returns `~/.gemini/skill-library` (respects `SKILL_MANAGER_HOME` env var override for testing)
+- [ ] GitHub URL parser: `parse_github_url()` — decomposes `https://github.com/org/repo/tree/branch/path` into `repo`, `branch`, `path` variables
+- [ ] SKILL.md frontmatter parser: `parse_frontmatter()` — extracts `name` and `description` from YAML frontmatter using sed/awk
 - [ ] `jq` dependency check: fail fast with helpful error if `jq` is not installed
 - [ ] Prerequisite: require bash 4+ or zsh for associative arrays
 - [ ] All functions should be sourceable via `. "$(dirname "$0")/lib/common.sh"`
@@ -50,8 +52,6 @@ Read the full design document for architectural context: `docs/design.md` (secti
   ```json
   {
     "version": 1,
-    "registryPath": "~/.gemini/skill-library/registry",
-    "cachePath": "~/.gemini/skill-library/cache",
     "remotes": []
   }
   ```
