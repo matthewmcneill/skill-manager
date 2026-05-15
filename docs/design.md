@@ -55,7 +55,7 @@ The skill-as-toolbox approach is the purest expression of this principle. The ag
                     │
                     ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  ~/.skill-manager/                (Global Home)             │
+│  ~/.gemini/skill-library/                (Global Home)             │
 │                                                             │
 │  ├── config.json                  (tracked repos, defaults) │
 │  ├── registry/                    (Git repo → GitHub)       │
@@ -87,13 +87,13 @@ The skill-as-toolbox approach is the purest expression of this principle. The ag
 2. **JSON I/O:** All scripts accept JSON arguments and return JSON responses, mirroring MCP tool contracts for future upgrade path.
 3. **Physical Files Only:** All skill files are physical copies (no symlinks) to satisfy agent sandbox constraints.
 4. **Explicit Propagation:** Changes flow between projects via explicit `push` / `pull` / `install` commands. No background processes.
-5. **Registry as Git Repo:** The global registry at `~/.skill-manager/registry/` is a standard Git repo, pushable to GitHub for cross-machine backup.
+5. **Registry as Git Repo:** The global registry at `~/.gemini/skill-library/registry/` is a standard Git repo, pushable to GitHub for cross-machine backup.
 
 ---
 
 ## 3. Data Model
 
-### 3.1 Global Home (`~/.skill-manager/`)
+### 3.1 Global Home (`~/.gemini/skill-library/`)
 
 | Path | Type | Purpose |
 |---|---|---|
@@ -109,8 +109,8 @@ The skill-as-toolbox approach is the purest expression of this principle. The ag
 ```json
 {
   "version": 1,
-  "registryPath": "~/.skill-manager/registry",
-  "cachePath": "~/.skill-manager/cache",
+  "registryPath": "~/.gemini/skill-library/registry",
+  "cachePath": "~/.gemini/skill-library/cache",
   "remotes": [
     {
       "name": "antigravity-skillrepo",
@@ -197,16 +197,16 @@ Each script mirrors a planned MCP tool. All scripts:
 
 ### 4.1 `scripts/init.sh`
 
-**Purpose:** Initialize the global `~/.skill-manager/` directory structure and registry.
+**Purpose:** Initialize the global `~/.gemini/skill-library/` directory structure and registry.
 
 ```
 Input:  {} (no arguments)
-Output: {"status": "initialized", "registryPath": "~/.skill-manager/registry", "created": ["config.json", "registry/", "cache/"]}
-Error:  {"error": "Registry already exists at ~/.skill-manager/registry"}
+Output: {"status": "initialized", "registryPath": "~/.gemini/skill-library/registry", "created": ["config.json", "registry/", "cache/"]}
+Error:  {"error": "Registry already exists at ~/.gemini/skill-library/registry"}
 ```
 
 **Behaviour:**
-1. Create `~/.skill-manager/` if it doesn't exist
+1. Create `~/.gemini/skill-library/` if it doesn't exist
 2. Create `registry/` and `git init` inside it
 3. Create `registry/registry.json` with empty skills map
 4. Create `config.json` with defaults
@@ -417,7 +417,7 @@ The SKILL.md uses **progressive disclosure**:
 skill-manager/
 ├── SKILL.md                      ← agent instructions + command reference
 ├── scripts/
-│   ├── init.sh                   ← initialize ~/.skill-manager/
+│   ├── init.sh                   ← initialize ~/.gemini/skill-library/
 │   ├── search.sh                 ← search cached repos
 │   ├── add.sh                    ← add skill to project
 │   ├── install.sh                ← materialize skills from registry
@@ -489,7 +489,7 @@ The project is decomposed into four work orders, designed for sequential executi
 
 ### WO1: Foundation & Registry
 
-**Objective:** Establish the global `~/.skill-manager/` directory structure, configuration format, and shared script library.
+**Objective:** Establish the global `~/.gemini/skill-library/` directory structure, configuration format, and shared script library.
 
 **Deliverables:**
 - [ ] `scripts/init.sh` — creates directory structure, initializes git repo
@@ -580,3 +580,4 @@ Session-scoped file watcher (`skill watch`) or launchd daemon for automatic prop
 | D6 | Flat skill namespace | No sub-directory namespacing (`@org/skill`). Collision = user must rename. Matches `.agents/skills/` flat convention. |
 | D7 | Progressive disclosure in SKILL.md | Keep body under ~300 lines. Detailed specs in `references/`. Minimises token cost per session. |
 | D8 | `jq` as JSON dependency | All scripts use `jq` for JSON parsing. It's ubiquitous on macOS (via Homebrew) and Linux. Single external dependency. |
+| D9 | Global home at `~/.gemini/skill-library/` | Inside the `~/.gemini/` directory tree, which is always within the AI agent's sandbox permissions. Ensures scripts can read/write the registry and cache without manual permission grants. Override via `SKILL_MANAGER_HOME` env var for testing or non-standard setups. |

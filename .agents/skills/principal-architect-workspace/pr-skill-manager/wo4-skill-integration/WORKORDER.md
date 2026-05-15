@@ -56,7 +56,7 @@ Also read the existing skills in `.agents/skills/` (particularly `skill-creator/
   - "User has edited a skill" → push → confirm commit
   - "User is setting up a new project" → install → verify
 - [ ] Include a **First-Time Setup** section:
-  - How to detect if `~/.skill-manager/` exists
+  - How to detect if `~/.gemini/skill-library/` exists
   - Running `init.sh` if not
   - Adding remote repos to `config.json`
 - [ ] Include an **Error Handling** section:
@@ -81,10 +81,10 @@ Also read the existing skills in `.agents/skills/` (particularly `skill-creator/
 
 This is the critical test: the skill-manager must be able to manage itself.
 
-- [ ] Run `init.sh` to bootstrap `~/.skill-manager/`
+- [ ] Run `init.sh` to bootstrap `~/.gemini/skill-library/`
 - [ ] Manually copy the `skill-manager/` skill directory into the registry:
   ```bash
-  cp -R .agents/skills/skill-manager ~/.skill-manager/registry/skill-manager
+  cp -R .agents/skills/skill-manager ~/.gemini/skill-library/registry/skill-manager
   ```
 - [ ] Update `registry.json` to register it as an authored skill
 - [ ] Create a fresh test project directory

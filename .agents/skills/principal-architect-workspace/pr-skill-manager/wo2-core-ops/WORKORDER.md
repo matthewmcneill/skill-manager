@@ -37,8 +37,8 @@ Read the full design document for architectural context: `docs/design.md` (secti
 - [ ] Required fields: `name` and `project` path
 - [ ] Optional field: `source` (defaults to registry lookup)
 - [ ] Logic:
-  1. Look for the skill in `~/.skill-manager/registry/` first
-  2. If not found and `source` is specified, look in `~/.skill-manager/cache/<source>/`
+  1. Look for the skill in `~/.gemini/skill-library/registry/` first
+  2. If not found and `source` is specified, look in `~/.gemini/skill-library/cache/<source>/`
   3. If found in cache but not registry, copy into registry and update `registry.json`
   4. Copy skill directory into project's `.agents/skills/<name>/`
   5. Update project's `.agents/skills.json` (create if it doesn't exist)

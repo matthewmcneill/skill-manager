@@ -11,8 +11,8 @@ Build a portable Skill Manager as a self-dogfooding skill-as-toolbox — a SKILL
 ## Architecture Summary
 
 - **Skill-as-Toolbox:** SKILL.md acts as MCP-equivalent tool catalog; shell scripts mimic MCP tools with JSON in/out.
-- **Global Registry:** `~/.skill-manager/registry/` — Git repo of all owned/imported skills, pushable to GitHub.
-- **Remote Cache:** `~/.skill-manager/cache/` — shallow clones of tracked remote repos.
+- **Global Registry:** `~/.gemini/skill-library/registry/` — Git repo of all owned/imported skills, pushable to GitHub.
+- **Remote Cache:** `~/.gemini/skill-library/cache/` — shallow clones of tracked remote repos.
 - **Project Workspace:** `.agents/skills/` — physical copies materialized from registry.
 - **No daemon, no submodules, no MCP server** in MVP. MCP is a future optimization.
 

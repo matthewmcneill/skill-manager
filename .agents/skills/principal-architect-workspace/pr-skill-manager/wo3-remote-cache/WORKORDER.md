@@ -22,7 +22,7 @@ Read the full design document for architectural context: `docs/design.md` (secti
 ## Strict Boundary Box
 
 - **DO** create: `scripts/refresh.sh`, `scripts/search.sh`
-- **DO** interact with `~/.skill-manager/cache/` and `~/.skill-manager/config.json`
+- **DO** interact with `~/.gemini/skill-library/cache/` and `~/.gemini/skill-library/config.json`
 - **DO NOT** modify any core operation scripts (add, install, push, pull, status) — that is WO2
 - **DO NOT** implement trust tier enforcement — that is Phase 2
 - **DO NOT** create the SKILL.md — that is WO4

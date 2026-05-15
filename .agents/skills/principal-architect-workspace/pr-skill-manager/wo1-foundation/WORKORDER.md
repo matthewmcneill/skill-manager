@@ -11,7 +11,7 @@ You are an expert senior software engineer and execution-focused worker agent. Y
 
 ## Objective
 
-Establish the global `~/.skill-manager/` directory structure, configuration format, shared script library, and the `init.sh` script that bootstraps the entire system.
+Establish the global `~/.gemini/skill-library/` directory structure, configuration format, shared script library, and the `init.sh` script that bootstraps the entire system.
 
 ## Context
 
@@ -31,8 +31,8 @@ Read the full design document for architectural context: `docs/design.md` (secti
 
 - [ ] JSON output helper: `json_response()` — takes key-value pairs, outputs valid JSON to stdout
 - [ ] JSON error helper: `json_error()` — outputs `{"error": "message", "hint": "suggestion"}` to stderr and exits non-zero
-- [ ] Config loader: `load_config()` — reads `~/.skill-manager/config.json`, exports key paths as shell vars
-- [ ] Path resolver: `resolve_skill_manager_home()` — returns `~/.skill-manager` (respects `SKILL_MANAGER_HOME` env var override for testing)
+- [ ] Config loader: `load_config()` — reads `~/.gemini/skill-library/config.json`, exports key paths as shell vars
+- [ ] Path resolver: `resolve_skill_manager_home()` — returns `~/.gemini/skill-library` (respects `SKILL_MANAGER_HOME` env var override for testing)
 - [ ] `jq` dependency check: fail fast with helpful error if `jq` is not installed
 - [ ] Prerequisite: require bash 4+ or zsh for associative arrays
 - [ ] All functions should be sourceable via `. "$(dirname "$0")/lib/common.sh"`
@@ -40,22 +40,22 @@ Read the full design document for architectural context: `docs/design.md` (secti
 ### 2. Create `scripts/init.sh` — Bootstrap Script
 
 - [ ] Accept JSON input: `{}` (no required arguments)
-- [ ] Create `~/.skill-manager/` directory
-- [ ] Create `~/.skill-manager/registry/` and run `git init` inside it
-- [ ] Create `~/.skill-manager/registry/registry.json` with schema:
+- [ ] Create `~/.gemini/skill-library/` directory
+- [ ] Create `~/.gemini/skill-library/registry/` and run `git init` inside it
+- [ ] Create `~/.gemini/skill-library/registry/registry.json` with schema:
   ```json
   {"version": 1, "skills": {}}
   ```
-- [ ] Create `~/.skill-manager/config.json` with schema:
+- [ ] Create `~/.gemini/skill-library/config.json` with schema:
   ```json
   {
     "version": 1,
-    "registryPath": "~/.skill-manager/registry",
-    "cachePath": "~/.skill-manager/cache",
+    "registryPath": "~/.gemini/skill-library/registry",
+    "cachePath": "~/.gemini/skill-library/cache",
     "remotes": []
   }
   ```
-- [ ] Create `~/.skill-manager/cache/` directory
+- [ ] Create `~/.gemini/skill-library/cache/` directory
 - [ ] If registry already exists, return error JSON (don't overwrite)
 - [ ] Add a `--force` flag (via JSON `{"force": true}`) to re-initialize
 - [ ] Return JSON response per the contract in `docs/design.md` §4.1
