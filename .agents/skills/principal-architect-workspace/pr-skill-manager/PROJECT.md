@@ -24,6 +24,7 @@ Build a portable Skill Manager as a self-dogfooding skill-as-toolbox — a SKILL
 | [x] | [WO2](wo2-core-ops/WORKORDER.md) | Core Skill Operations | `add.sh`, `install.sh`, `push.sh`, `pull.sh`, `status.sh` | `pr-skill-manager-wo2-core-ops` |
 | [x] | [WO3](wo3-remote-cache/WORKORDER.md) | Remote Cache & Search | `add-remote.sh`, `refresh.sh`, `search.sh`, remote cloning | `pr-skill-manager-wo3-remote-cache` |
 | [x] | [WO4](wo4-skill-integration/WORKORDER.md) | SKILL.md & Integration | SKILL.md authoring, end-to-end testing, self-bootstrap | `pr-skill-manager-wo4-skill-integration` |
+| [ ] | [WO5](wo5-remove/WORKORDER.md) | Remove & Uninstall | `remove.sh`, SKILL.md update, manifest sync | `pr-skill-manager-wo5-remove` |
 
 ### Dependency Graph
 
@@ -32,6 +33,7 @@ WO1 (Foundation)
  ├──► WO2 (Core Ops)
  ├──► WO3 (Remote Cache)
  └──► WO2 + WO3 ──► WO4 (SKILL.md & Integration)
+                    └──► WO5 (Remove & Uninstall)
 ```
 
 WO2 and WO3 are independent of each other (both depend only on WO1). WO4 depends on both WO2 and WO3.
