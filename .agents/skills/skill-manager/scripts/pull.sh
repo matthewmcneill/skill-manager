@@ -16,7 +16,7 @@ PROJECT_PATH=$(echo "$INPUT" | jq -r '.project // empty')
 SKILLS_TO_PULL=($(echo "$INPUT" | jq -r '.skills[]? // empty'))
 
 if [[ -z "$PROJECT_PATH" ]]; then
-    json_error "Missing project path" "Provide 'project' in JSON input"
+    json_error "Missing project path" "Provide 'project' in JSON input. Example: {\"project\": \".\"}"
 fi
 
 # Load global config

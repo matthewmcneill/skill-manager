@@ -25,7 +25,7 @@ CACHE_DIR="$HOME_DIR/cache"
 
 # Check if already initialized
 if [[ -d "$REGISTRY_DIR" && "$FORCE" != "true" ]]; then
-    json_error "Registry already exists at $REGISTRY_DIR" "Use {\"force\": true} to re-initialize"
+    json_error "Registry already exists at $REGISTRY_DIR" "Use {\"force\": true} to re-initialize. Example: {\"force\": true}"
 fi
 
 # Create directory structure

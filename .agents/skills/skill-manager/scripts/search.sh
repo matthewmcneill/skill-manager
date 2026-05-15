@@ -17,7 +17,7 @@ REMOTE_FILTER=$(echo "$INPUT" | jq -r '.remote // "all"')
 LIMIT=$(echo "$INPUT" | jq -r '.limit // 20')
 
 if [[ -z "$QUERY" ]]; then
-    json_error "Missing search query" "Provide 'query' in JSON input"
+    json_error "Missing search query" "Provide 'query' in JSON input. Example: {\"query\": \"distillery\"}"
 fi
 
 # Load global config
@@ -111,9 +111,9 @@ if [[ "$REMOTE_FILTER" == "all" || "$REMOTE_FILTER" != "local" ]]; then
         fi
     else
         # Iterate over cache directories
-        for cache_dir in "$SKILL_CACHE_PATH"/*; do
+        for cache_dir in "$SKILL_CACHE_PATH"/*(N); do
             [[ -d "$cache_dir" ]] || continue
-            local cache_name=$(basename "$cache_dir")
+            cache_name=$(basename "$cache_dir")
             
             if [[ "$REMOTE_FILTER" != "all" && "$REMOTE_FILTER" != "$cache_name" ]]; then
                 continue

@@ -20,11 +20,11 @@ FORCE=$(echo "$INPUT" | jq -r '.force // false')
 REFRESH=$(echo "$INPUT" | jq -r '.refresh // false')
 
 if [[ -z "$NAME" ]]; then
-    json_error "Missing remote name" "Provide 'name' in JSON input"
+    json_error "Missing remote name" "Provide 'name' in JSON input. Example: {\"name\": \"my-skills\", \"url\": \"...\"}"
 fi
 
 if [[ -z "$URL" ]]; then
-    json_error "Missing remote URL" "Provide 'url' in JSON input"
+    json_error "Missing remote URL" "Provide 'url' in JSON input. Example: {\"name\": \"my-skills\", \"url\": \"https://github.com/org/skills.git\"}"
 fi
 
 # Simple URL validation
