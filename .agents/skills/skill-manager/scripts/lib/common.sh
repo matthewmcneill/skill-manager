@@ -81,9 +81,11 @@ parse_github_url() {
 }
 
 # SKILL.md frontmatter parser
+# Returns JSON: {"name": "...", "description": "..."}
 parse_frontmatter() {
     local file="$1"
     if [[ ! -f "$file" ]]; then
+        echo '{"error": "File not found"}'
         return 1
     fi
     
@@ -92,9 +94,14 @@ parse_frontmatter() {
     # Use sed to get lines between the first two ---
     frontmatter=$(sed -n '/^---$/,/^---$/p' "$file" | sed '1d;$d')
     
-    # Simple YAML key extraction
-    local name=$(echo "$frontmatter" | grep "^name:" | head -n 1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-    local description=$(echo "$frontmatter" | grep "^description:" | head -n 1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    if [[ -z "$frontmatter" ]]; then
+        echo '{"name": "", "description": ""}'
+        return 0
+    fi
     
-    echo "name=\"$name\" description=\"$description\""
+    # Simple YAML key extraction
+    local name=$(echo "$frontmatter" | grep "^name:" | head -n 1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//;s/^'\''//;s/'\''$//')
+    local description=$(echo "$frontmatter" | grep "^description:" | head -n 1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//;s/^'\''//;s/'\''$//')
+    
+    jq -n --arg name "$name" --arg desc "$description" '{name: $name, description: $desc}'
 }
