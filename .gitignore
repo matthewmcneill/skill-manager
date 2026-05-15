@@ -1,2 +1,16 @@
+# Test artifacts
 test-env/
+scratch/
 *.tmp
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# OS files
+.DS_Store
+
+# Editor
+*.swp
+*.swo
+*~
