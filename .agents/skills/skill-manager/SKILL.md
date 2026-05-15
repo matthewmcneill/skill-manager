@@ -1,11 +1,13 @@
 ---
 name: skill-manager
-description: Manage, version, and sync AI skills across projects. Use this skill to find new capabilities, add skills to your project, sync edits back to your library, and share skills between different workspace contexts. Trigger this skill whenever the user mentions finding skills, searching for skills, adding skills from GitHub, installing skills, managing their skill library, syncing or pushing skill changes, checking skill status, setting up a new project's skills, or importing capabilities from external repositories. Also use when the user pastes a GitHub URL to a skill directory.
+description: Manage, version, and sync AI skills across projects and globally. Use this skill to find new capabilities, add skills to your project or install them platform-wide, sync edits back to your library, and share skills between different workspace contexts. Trigger this skill whenever the user mentions finding skills, searching for skills, adding skills from GitHub, installing skills, installing skills globally, managing their skill library, syncing or pushing skill changes, checking skill status, setting up a new project's skills, making a skill available everywhere, or importing capabilities from external repositories. Also use when the user pastes a GitHub URL to a skill directory.
 ---
 
 # Skill Manager
 
 The `skill-manager` is a "Skill-as-Toolbox" that allows you to declaratively manage AI skills. Skills are physical copies of instruction sets located in `.agents/skills/`.
+
+A **skill** is any directory containing a `SKILL.md` file. The manager discovers skills recursively, so repos with nested or flat layouts are both fully supported.
 
 ## First-Time Setup
 
@@ -45,7 +47,7 @@ Adds a skill to the current project from registry, cache, or URL.
 - **Example:** `run_command('<SKILL_DIR>/scripts/add.sh \'{"name": "distillery", "project": "."}\'')`
 
 ### `install` — Materialize Skills
-Installs all skills listed in `workspace.json`.
+Installs all skills listed in `.agents/skills.json`.
 - **When to use:** Setting up a fresh project clone or a new machine.
 - **Input:** `{"project": "string"}`
 - **Output:** `{"status": "installed", "skills": [...], "total": N}`
@@ -80,9 +82,10 @@ Updates sparse clones of remote repositories.
 - **Example:** `run_command('<SKILL_DIR>/scripts/refresh.sh \'{"remote": "all"}\'')`
 
 ### `add-remote` — Register Trusted Repo
-Registers a remote repository for searching and importing skills.
+Registers a remote repository for searching and importing skills. Skills are discovered recursively — any directory containing a `SKILL.md` is treated as a skill, regardless of nesting depth.
 - **When to use:** To add a trusted skill source (GitHub repo) to your library.
-- **Input:** `{"name": "string", "url": "string", "trustTier": 1|2|3, "skillsPath": "skills/", "refresh": boolean}`
+- **Input:** `{"name": "string", "url": "string", "trustTier": 1|2|3, "skillsPath": ".", "refresh": boolean}`
+  - `skillsPath` defaults to `"."` (search entire repo). Set to a subdirectory (e.g., `"skills/"`) to limit discovery scope.
 - **Output:** `{"status": "added", "name": "...", "url": "..."}`
 - **Example:** `run_command('<SKILL_DIR>/scripts/add-remote.sh \'{"name": "my-skills", "url": "https://github.com/org/skills.git", "refresh": true}\'')`
 
@@ -98,6 +101,17 @@ Registers a remote repository for searching and importing skills.
 1. `add {"url": "https://github.com/...", "project": "."}`
 2. The manager will cache the repo, extract the skill, and register it.
 
+### Installing a Skill Globally
+Use `"project": "global"` to install a skill into the platform-wide `custom-skills/` directory (`~/.gemini/antigravity/custom-skills/`). Skills installed globally are available in **all sessions across all workspaces**.
+
+The `"global"` keyword maps to `~/.gemini/antigravity` as the project root, with `custom-skills/` as the skill directory (instead of the usual `.agents/skills/`). This is because the Antigravity platform reads global skills from `custom-skills/` — installing there makes the skill available to every session without needing to open a specific workspace.
+
+1. `search {"query": "..."}`
+2. `add {"name": "...", "project": "global"}`
+3. Verify with `status {"project": "global"}`
+
+All commands accept `"global"` as the project value: `add`, `install`, `push`, `pull`, `status`.
+
 ### Improving an Authored Skill
 1. Edit the `SKILL.md` in `.agents/skills/<name>/`.
 2. Test the new instructions.
@@ -105,7 +119,7 @@ Registers a remote repository for searching and importing skills.
 
 ### Setting Up on a New Machine
 1. `init`
-2. `install {"project": "."}` (reads `workspace.json` and fetches all required skills)
+2. `install {"project": "."}` (reads `.agents/skills.json` and fetches all required skills)
 
 ### Checking for Upstream Changes on Forked Skills
 1. `refresh`
@@ -116,9 +130,10 @@ Registers a remote repository for searching and importing skills.
 
 All scripts return JSON errors to `stderr` and human-readable hints.
 - **Invalid JSON:** Ensure arguments are properly escaped for the shell.
-- **Missing Path:** Always provide an absolute path for `"project"` or use `.` for the current directory.
+- **Missing Path:** Always provide an absolute path for `"project"`, use `.` for the current directory, or `"global"` for platform-wide installation.
 - **Registry Not Found:** Run `init` if the global library is missing.
 
 ## Further Reading
-- [Registry & Workspace Formats](references/registry-format.md)
+- [Registry & Skills.json Formats](references/registry-format.md)
 - [Trust Tiers Specification](references/trust-tiers.md)
+

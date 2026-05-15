@@ -15,7 +15,7 @@ fi
 NAME=$(echo "$INPUT" | jq -r '.name // empty')
 URL=$(echo "$INPUT" | jq -r '.url // empty')
 TRUST_TIER=$(echo "$INPUT" | jq -r '.trustTier // 2')
-SKILLS_PATH=$(echo "$INPUT" | jq -r '.skillsPath // "skills/"')
+SKILLS_PATH=$(echo "$INPUT" | jq -r '.skillsPath // "."')
 FORCE=$(echo "$INPUT" | jq -r '.force // false')
 REFRESH=$(echo "$INPUT" | jq -r '.refresh // false')
 

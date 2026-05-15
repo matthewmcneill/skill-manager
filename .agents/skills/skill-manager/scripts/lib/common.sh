@@ -62,6 +62,22 @@ load_config() {
     export SKILL_CACHE_PATH="$home/cache"
 }
 
+# Project path resolver
+# Handles "global" keyword → ~/.gemini/antigravity (custom-skills/)
+# All other values → standard project with .agents/skills/
+resolve_project() {
+    local project="$1"
+    if [[ "$project" == "global" ]]; then
+        export PROJECT_ROOT="$HOME/.gemini/antigravity"
+        export SKILLS_DIR="$PROJECT_ROOT/custom-skills"
+        export WORKSPACE_FILE="$PROJECT_ROOT/skills.json"
+    else
+        export PROJECT_ROOT="$project"
+        export SKILLS_DIR="$PROJECT_ROOT/.agents/skills"
+        export WORKSPACE_FILE="$PROJECT_ROOT/.agents/skills.json"
+    fi
+}
+
 # GitHub URL parser
 # decomposes https://github.com/org/repo/tree/branch/path into repo, branch, path
 parse_github_url() {
@@ -110,4 +126,43 @@ parse_frontmatter() {
     local description=$(echo "$frontmatter" | grep "^description:" | head -n 1 | cut -d: -f2- | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//;s/^'\''//;s/'\''$//')
     
     jq -n --arg name "$name" --arg desc "$description" '{name: $name, description: $desc}'
+}
+
+# Recursive skill discovery
+# Finds all SKILL.md files under a root path and returns JSON array
+# Each entry: {"name": "...", "description": "...", "path": "...", "skill_dir": "..."}
+# Usage: discover_skills "/path/to/search/root"
+discover_skills() {
+    local root_path="$1"
+    local results=()
+
+    if [[ ! -d "$root_path" ]]; then
+        echo '[]'
+        return 0
+    fi
+
+    while read -r skill_file; do
+        local skill_dir="$(dirname "$skill_file")"
+        local dir_name="$(basename "$skill_dir")"
+        local rel_path="${skill_dir#$root_path/}"
+
+        # Parse frontmatter for name/description
+        local fm_data="$(parse_frontmatter "$skill_file")"
+        local name=$(echo "$fm_data" | jq -r '.name // empty')
+        [[ -z "$name" || "$name" == "null" ]] && name="$dir_name"
+        local desc=$(echo "$fm_data" | jq -r '.description // empty')
+
+        results+=("$(jq -n \
+            --arg name "$name" \
+            --arg desc "$desc" \
+            --arg path "$rel_path" \
+            --arg skill_dir "$skill_dir" \
+            '{name: $name, description: $desc, path: $path, skill_dir: $skill_dir}')")
+    done < <(find "$root_path" -name "SKILL.md" -not -path "*/.git/*")
+
+    if [[ ${#results[@]} -eq 0 ]]; then
+        echo '[]'
+    else
+        printf '%s\n' "${results[@]}" | jq -s .
+    fi
 }

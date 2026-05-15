@@ -20,12 +20,13 @@ if [[ -z "$PROJECT_PATH" ]]; then
     json_error "Missing project path" "Provide 'project' in JSON input. Example: {\"project\": \".\"}"
 fi
 
-# Load global config
+# Load global config and resolve project paths
 load_config
+resolve_project "$PROJECT_PATH"
 
-WORKSPACE_FILE="$PROJECT_PATH/.agents/skills/skill-manager-workspace/workspace.json"
+# WORKSPACE_FILE already set by resolve_project
 if [[ ! -f "$WORKSPACE_FILE" ]]; then
-    json_error "workspace.json not found" "Run scripts/add.sh or scripts/install.sh first"
+    json_error "skills.json not found" "Run scripts/add.sh or scripts/install.sh first"
 fi
 
 # If no skills specified, get all from workspace
@@ -38,7 +39,7 @@ CHANGES_COUNT=0
 COMMITTED_SKILLS=()
 
 for NAME in $SKILLS_TO_PUSH; do
-    PROJECT_SKILL_DIR="$PROJECT_PATH/.agents/skills/$NAME"
+    PROJECT_SKILL_DIR="$SKILLS_DIR/$NAME"
     REGISTRY_SKILL_DIR="$SKILL_REGISTRY_PATH/$NAME"
     
     if [[ ! -d "$PROJECT_SKILL_DIR" ]]; then

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "library": "~/.gemini/skill-library",
+  "skills": {
+    "skill-creator": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/anthropics/skills.git",
+        "path": "skills/skill-creator"
+      }
+    },
+    "systematic-debugging": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/obra/superpowers.git",
+        "path": "skills/systematic-debugging"
+      }
+    },
+    "distillery": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/matthewmcneill/agent-skills.git",
+        "path": "skills/distillery"
+      }
+    },
+    "principal-architect": {
+      "type": "imported",
+      "origin": {
+        "repo": "https://github.com/matthewmcneill/agent-skills.git",
+        "path": "skills/principal-architect"
+      }
+    }
+  }
+}

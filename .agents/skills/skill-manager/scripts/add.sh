@@ -22,8 +22,9 @@ if [[ -z "$PROJECT_PATH" ]]; then
     json_error "Missing project path" "Provide 'project' in JSON input. Example: {\"name\": \"distillery\", \"project\": \".\"}"
 fi
 
-# Load global config
+# Load global config and resolve project paths
 load_config
+resolve_project "$PROJECT_PATH"
 
 # 1. Handle URL mode (Mode 2)
 if [[ -n "$URL" ]]; then
@@ -75,29 +76,24 @@ else
         # Get provenance from registry.json
         ORIGIN_JSON=$(jq -r ".skills[\"$NAME\"].origin // empty" "$SKILL_REGISTRY_PATH/registry.json")
     elif [[ -n "$SOURCE" && -d "$SKILL_CACHE_PATH/$SOURCE" ]]; then
-        # Look in specific cache
-        # Retrieve skillsPath from config
-        SKILLS_PATH=$(jq -r ".remotes[] | select(.name == \"$SOURCE\") | .skillsPath // \"skills/\"" "$SKILL_MANAGER_HOME/config.json")
+        # Look in specific cache using recursive discovery
+        DISCOVERED=$(discover_skills "$SKILL_CACHE_PATH/$SOURCE")
+        SKILL_MATCH=$(echo "$DISCOVERED" | jq -r --arg name "$NAME" '[.[] | select(.name == $name)] | first // empty')
         
-        SKILL_SRC_DIR="$SKILL_CACHE_PATH/$SOURCE/${SKILLS_PATH%/}/$NAME"
-        if [[ ! -d "$SKILL_SRC_DIR" ]]; then
-             # Try root of cache
-             SKILL_SRC_DIR="$SKILL_CACHE_PATH/$SOURCE/$NAME"
+        if [[ -z "$SKILL_MATCH" || "$SKILL_MATCH" == "null" ]]; then
+            json_error "Skill '$NAME' not found in cache '$SOURCE'" "Try: search '{\"query\": \"$NAME\"}' to find available skills"
         fi
         
-        if [[ ! -d "$SKILL_SRC_DIR" ]]; then
-            json_error "Skill not found in cache '$SOURCE' at '$SKILL_SRC_DIR'" "Try providing a full URL"
-        fi
+        SKILL_SRC_DIR=$(echo "$SKILL_MATCH" | jq -r '.skill_dir')
+        REL_SKILL_PATH=$(echo "$SKILL_MATCH" | jq -r '.path')
         
-        # Get hash
+        # Get hash and origin details
         PINNED_HASH=$(cd "$SKILL_CACHE_PATH/$SOURCE" && git rev-parse HEAD)
-        # We don't have full origin details easily here without more logic
-        # For now, use a placeholder or best effort
         REPO_URL=$(cd "$SKILL_CACHE_PATH/$SOURCE" && git remote get-url origin)
         ORIGIN_JSON=$(jq -n \
             --arg repo "$REPO_URL" \
             --arg branch "main" \
-            --arg path "${SKILLS_PATH%/}/$NAME" \
+            --arg path "$REL_SKILL_PATH" \
             --arg pinnedHash "$PINNED_HASH" \
             '{repo: $repo, branch: $branch, path: $path, pinnedHash: $pinnedHash}')
     else
@@ -136,7 +132,7 @@ if [[ ! -d "$SKILL_REGISTRY_PATH/$NAME" ]]; then
 fi
 
 # 4. Copy to Project
-PROJECT_SKILL_DIR="$PROJECT_PATH/.agents/skills/$NAME"
+PROJECT_SKILL_DIR="$SKILLS_DIR/$NAME"
 if [[ -d "$PROJECT_SKILL_DIR" && "$FORCE" != "true" ]]; then
     json_error "Skill '$NAME' already exists in project" "Use {\"force\": true} to overwrite"
 fi
@@ -148,10 +144,9 @@ else
     cp -R "$SKILL_REGISTRY_PATH/$NAME/" "$PROJECT_SKILL_DIR/"
 fi
 
-# 5. Update workspace.json
-WORKSPACE_DIR="$PROJECT_PATH/.agents/skills/skill-manager-workspace"
-mkdir -p "$WORKSPACE_DIR"
-WORKSPACE_FILE="$WORKSPACE_DIR/workspace.json"
+# 5. Update skills.json
+# WORKSPACE_FILE already set by resolve_project
+mkdir -p "$(dirname "$WORKSPACE_FILE")"
 
 if [[ ! -f "$WORKSPACE_FILE" ]]; then
     echo "{\"version\": 1, \"library\": \"$SKILL_MANAGER_HOME\", \"skills\": {}}" > "$WORKSPACE_FILE"

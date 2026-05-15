@@ -29,36 +29,25 @@ RESULTS=()
 search_dir() {
     local dir="$1"
     local source_name="$2"
-    local base_path="$3"
     
     if [[ ! -d "$dir" ]]; then
         return
     fi
     
-    # Find all SKILL.md files
-    # Use process substitution to avoid subshell and preserve RESULTS array
-    while read -r skill_file; do
-        # Extract relative path from base_path
-        local rel_path="${skill_file#$base_path/}"
-        rel_path="${rel_path%/SKILL.md}"
-        
-        # Match query (case-insensitive) against SKILL.md content first for speed
-        if ! grep -qi "$QUERY" "$skill_file"; then
-            # If not in content, check if it matches name/desc in frontmatter
-            # We'll parse anyway if we want to rank
-            :
-        fi
-
-        # Parse frontmatter
-        skill_fm_data="$(parse_frontmatter "$skill_file")"
-        
-        local name=$(echo "$skill_fm_data" | jq -r '.name // empty')
-        local desc=$(echo "$skill_fm_data" | jq -r '.description // empty')
-        
-        # If name is empty in frontmatter, use directory name
-        if [[ -z "$name" || "$name" == "null" ]]; then
-            name=$(basename "$rel_path")
-        fi
+    # Use centralized skill discovery
+    local discovered
+    discovered=$(discover_skills "$dir")
+    
+    local skill_count
+    skill_count=$(echo "$discovered" | jq 'length')
+    
+    local i=0
+    while [[ $i -lt $skill_count ]]; do
+        local entry=$(echo "$discovered" | jq -c ".[$i]")
+        local name=$(echo "$entry" | jq -r '.name')
+        local desc=$(echo "$entry" | jq -r '.description')
+        local rel_path=$(echo "$entry" | jq -r '.path')
+        local skill_dir_path=$(echo "$entry" | jq -r '.skill_dir')
         
         # Match query (case-insensitive)
         local match=false
@@ -82,7 +71,7 @@ search_dir() {
             # Get latest hash if in a git repo
             local hash=""
             if [[ -d "$dir/.git" || -d "$(dirname "$dir")/.git" ]]; then
-                hash=$(cd "$(dirname "$skill_file")" && git rev-parse HEAD 2>/dev/null)
+                hash=$(cd "$skill_dir_path" && git rev-parse HEAD 2>/dev/null)
             fi
             
             RESULTS+=("$(jq -n \
@@ -94,12 +83,14 @@ search_dir() {
                 --argjson score "$score" \
                 '{name: $name, description: $desc, remote: $remote, path: $path, latestHash: $hash, score: $score}')")
         fi
-    done < <(find "$dir" -name "SKILL.md")
+        
+        (( i++ ))
+    done
 }
 
 # 1. Search Local Registry
 if [[ "$REMOTE_FILTER" == "all" || "$REMOTE_FILTER" == "local" ]]; then
-    search_dir "$SKILL_REGISTRY_PATH" "local" "$SKILL_REGISTRY_PATH"
+    search_dir "$SKILL_REGISTRY_PATH" "local"
 fi
 
 # 2. Search Cached Remotes
@@ -119,7 +110,7 @@ if [[ "$REMOTE_FILTER" == "all" || "$REMOTE_FILTER" != "local" ]]; then
                 continue
             fi
             
-            search_dir "$cache_dir" "$cache_name" "$cache_dir"
+            search_dir "$cache_dir" "$cache_name"
         done
     fi
 fi

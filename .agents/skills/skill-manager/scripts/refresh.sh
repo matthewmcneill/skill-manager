@@ -57,16 +57,19 @@ while IFS= read -r remote_json; do
         DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
         git checkout -q "origin/$DEFAULT_BRANCH" 2>/dev/null || git checkout -q origin/master 2>/dev/null
         
-        if [[ "$searchable" == "true" ]]; then
+        if [[ "$searchable" == "true" && "$skills_path" != "." && -n "$skills_path" ]]; then
             # Set sparse checkout to include the skills path
-            # Remove trailing slash for git sparse-checkout
+            # Only when a specific subtree is configured (not "." = full repo)
             CLEAN_PATH="${skills_path%/}"
             git sparse-checkout set "$CLEAN_PATH" 2>/dev/null
+        elif [[ "$skills_path" == "." || -z "$skills_path" ]]; then
+            # Full repo discovery — disable sparse-checkout to materialize all files
+            git sparse-checkout disable 2>/dev/null
         fi
     )
     
     # Count skills
-    SKILL_COUNT=$(find "$CACHE_PATH" -name "SKILL.md" | wc -l | tr -d ' ')
+    SKILL_COUNT=$(discover_skills "$CACHE_PATH" | jq 'length')
     
     REFRESHED_RESULTS+=("$(jq -n \
         --arg name "$name" \

@@ -17,12 +17,13 @@ if [[ -z "$PROJECT_PATH" ]]; then
     json_error "Missing project path" "Provide 'project' in JSON input. Example: {\"project\": \".\"}"
 fi
 
-# Load global config
+# Load global config and resolve project paths
 load_config
+resolve_project "$PROJECT_PATH"
 
-WORKSPACE_FILE="$PROJECT_PATH/.agents/skills/skill-manager-workspace/workspace.json"
+# WORKSPACE_FILE already set by resolve_project
 if [[ ! -f "$WORKSPACE_FILE" ]]; then
-    # Create empty workspace if missing
+    # Create empty skills.json if missing
     mkdir -p "$(dirname "$WORKSPACE_FILE")"
     echo "{\"version\": 1, \"library\": \"$SKILL_MANAGER_HOME\", \"skills\": {}}" > "$WORKSPACE_FILE"
 fi
@@ -36,7 +37,7 @@ for NAME in $SKILL_NAMES; do
     TYPE=$(echo "$INFO" | jq -r '.type')
     ORIGIN=$(echo "$INFO" | jq -c '.origin // empty')
     
-    PROJECT_SKILL_DIR="$PROJECT_PATH/.agents/skills/$NAME"
+    PROJECT_SKILL_DIR="$SKILLS_DIR/$NAME"
     STATUS="installed"
     SOURCE="registry"
     
