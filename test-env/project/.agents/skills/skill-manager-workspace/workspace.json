@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "library": "/Users/mcneillm/Documents/Agent Skills/skill-manager/test-env/global",
+  "skills": {
+    "test-skill": {
+      "type": "authored",
+      "createdAt": "2026-05-15T12:00:00Z"
+    },
+    "imported-skill": {
+      "type": "forked",
+      "origin": {
+        "repo": "https://github.com/mock/repo.git",
+        "branch": "main",
+        "path": "skills/imported-skill",
+        "pinnedHash": "abc123",
+        "forkedFromHash": "abc123",
+        "forkedAt": "2026-05-15T19:18:51Z"
+      }
+    }
+  }
+}
